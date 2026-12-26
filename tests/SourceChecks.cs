@@ -1,0 +1,51 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Drawing;
+using MistLake;
+
+internal class SourceChecks {
+ static int n;
+ static void Check(bool condition,string label){
+  if(!condition)throw new Exception(label);
+  n++;
+ }
+ static void Main(string[] args){
+  Store.Home=args[1];
+  Check(!LocalProfile.HasPlace&&LocalProfile.City=="","offline default");
+  Check(!new Options().weather&&!new Location{name="invalid",latitude=91,longitude=0}.Valid(),"reject invalid coordinates");
+  Check(new Location{name="sample",latitude=0,longitude=0}.Valid(),"explicit city");
+  Store.Home=args[0];
+  var opt=Store.Json().Deserialize<Options>(@"{""minutes"":30,""current"":1,""group"":""mist""}");
+  Check(opt.air&&opt.ambient&&opt.saver&&opt.byTime,"legacy settings");
+  Check(opt.Available().Count==12,"complete pairs");
+  foreach(var id in Options.Index){
+   foreach(string side in new[]{"main","side"}){
+    var stem=id.ToString("00")+"-"+side;
+    using(var bmp=Image.FromFile(Store.FileIn("web","hd",stem+".png"))){
+     Check(bmp.Width==(side=="main"?3840:2160)&&bmp.Height==(side=="main"?2160:3840),"4K geometry");
+    }
+    byte[] image=File.ReadAllBytes(Store.FileIn("web","thumb",stem+".jpg"));
+    Check(Media.Album(image).StartsWith("data:image/jpeg;base64,"),"thumbnail");
+   }
+   Check(Scenes.Accent(id,true).Length==7,"accent");
+  }
+  foreach(var group in new[]{"all","mist","light","fav"}){
+   opt.group=group;
+   opt.favorites=new List<int>{4,5,12};
+   var pool=opt.Pool();
+   var visited=new HashSet<int>();
+   foreach(var h in Enumerable.Range(0,24))foreach(var current in pool){
+    int next=Scenes.Pick(pool,current,h);
+    Check(next!=current&&pool.Contains(next),"rotation stays in filter");
+    visited.Add(next);
+   }
+   Check(pool.All(visited.Contains),"all scenes reachable");
+  }
+  opt.minutes=0;opt.Schedule();int before=opt.current;opt.Advance(12);
+  Check(before==opt.current&&opt.next==0,"pause");
+  Check(Media.Album(null)==""&&Media.Album(new byte[]{0,1})=="","invalid cover");
+  Console.WriteLine("Passed "+n+" native checks");
+ }
+}

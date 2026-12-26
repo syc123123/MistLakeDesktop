@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'none'; media-src 'none'; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<title>雾湖桌面</title>
+<link rel="stylesheet" href="app.css?v=110"></head>
+<body class="full">
+<main id="stage" data-view="main">
+ <div id="displays">
+  <div class="screen" id="main" aria-label="主屏 2560 × 1440">
+   <div class="desktop"><div class="scenery" aria-hidden="true"></div>
+    <div id="clock" class="widget movable">
+      <button class="timebtn" data-action="datepanel" aria-label="展开日历"><span class="bigclock time"></span></button>
+      <div class="timeinfo">
+       <button class="todayLong" data-action="datepanel"></button><span class="sep"></span>
+       <button class="weatherbtn" data-action="weather" aria-label="天气详情"><span>天气</span></button>
+      </div>
+    </div>
+    <div class="widget movable" id="shelf">
+     <section class="glass">
+      <div class="shelftop">
+        <div id="shelfTabs" role="group" aria-label="快捷分组"></div>
+        <button class="shelfsearch" data-action="launch" aria-label="搜索全部应用" title="搜索全部应用 (/)"><i data-i="search"></i></button>
+      </div>
+      <div id="shelfgrid"></div>
+     </section>
+    </div>
+    <div class="islewrap" id="islewrap">
+     <section id="isle">
+      <button id="islemini" data-action="island" aria-expanded="false" aria-label="展开灵动岛"></button>
+      <div id="islebody" hidden></div>
+     </section>
+    </div>
+    <div class="status">
+     <button data-action="focus" class="miniFocus" aria-label="切换专注模式" title="专注模式 (Z)"><i data-i="moon"></i></button>
+     <span class="hairline"></span>
+     <button data-action="library" class="wallsBtn" aria-label="选择壁纸" title="壁纸与轮换"><i data-i="photo"></i></button>
+     <button data-action="wallnext" aria-label="下一组壁纸" title="下一组壁纸"><i data-i="skip"></i></button>
+     <button data-action="settings" class="control" aria-label="控制中心" title="控制中心"><i data-i="switch"></i></button>
+    </div>
+    <section class="dockwrap" id="dockwrap"><div class="dock glass" id="dock" aria-label="Dock"></div></section>
+   </div>
+  </div>
+  <div class="screen" id="side" aria-label="竖屏 1440 × 2560">
+   <div class="desktop"><div class="scenery" aria-hidden="true"></div>
+    <div id="sideHeader" class="widget movable">
+     <div class="sideDate"><strong id="sideDay"></strong><div><b id="sideWeek"></b><small id="sideMonth"></small></div></div>
+     <time id="sideClock" aria-label="当前时间"></time>
+     <button id="session" data-action="focusPanel" aria-label="专注计时器"></button>
+    </div>
+    <div class="widget movable" id="sideWeekBar">
+     <section class="glass weekbar" aria-label="本周和今日待办">
+      <div id="weekDays" role="group" aria-label="本周日期"></div>
+      <div class="brief">
+       <button data-action="weekshow" title="展开月历和待办" aria-label="展开月历和待办"><b>今日待办</b><i data-i="next"></i></button>
+       <button data-action="quicktask" title="添加今天的待办"><i data-i="plus"></i>记一件事</button>
+      </div>
+     </section>
+    </div>
+    <div class="widget movable" id="sideCalendar"><section class="glass calendar" id="month"></section></div>
+    <div class="widget movable" id="sideTodos"><section class="glass todos" id="tasks"></section></div>
+    <div id="sideMusic" class="widget movable"><section class="glass" id="player"></section></div>
+    <section class="dockwrap" id="sideDockWrap"><div class="dock glass" id="sideDock" aria-label="竖屏常用应用"></div></section>
+   </div>
+  </div>
+ </div>
+</main>
+<div id="note" role="status" aria-live="polite"></div>
+<script src="app.js?v=110"></script>
+</body></html>

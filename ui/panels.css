@@ -1,0 +1,94 @@
+/* Transient desktop surfaces */
+.scrim{position:absolute;inset:0;z-index:14;display:grid;place-items:center;background:#06132121;animation:openmask .25s var(--spring)}
+@keyframes openmask{from{opacity:0}to{opacity:1}}
+.scrim .pop{position:absolute;animation:appear .32s var(--spring);background:linear-gradient(145deg,#a1c6e32a,#6583a311),rgba(10,24,42,.67);backdrop-filter:blur(44px) saturate(136%);box-shadow:inset 0 1px 1px #ffffff38,inset 0 0 0 1.2px #e7f5ff29,0 19px 60px #06122340;cursor:default}
+.scrim .popclose{position:absolute;width:37px;height:37px;color:#dae7f3;top:18px;right:18px;background:#eaf7ff14;border-radius:50%;z-index:3}
+.popclose:hover{background:#ecf6ff2a;color:white}
+.scrim.centered{backdrop-filter:blur(10px);background:#0512214d}
+.scrim.launcher{backdrop-filter:blur(48px) saturate(125%);background:linear-gradient(170deg,#1123379c,#060c177d);display:flex;flex-direction:column;justify-content:flex-start}
+.launchSheet{width:1504px;max-height:1022px;padding:66px 20px 25px;display:flex;flex-flow:column;align-items:center;animation:appear .42s var(--spring);overflow:hidden}
+.launcher .popclose{width:47px;height:47px;top:43px;right:50px;background:#def1ff1a;color:#f7fbffdf;box-shadow:inset 0 0 0 1px #fff1}
+.launcher .popclose:hover{background:#ffffff30}
+.launchSearch{width:600px;height:62px;border-radius:34px;display:flex;flex:none;align-items:center;padding:0 23px;gap:14px;background:#0e1c315c;box-shadow:inset 0 0 0 1px #bfd7f637,0 4px 12px #07112613;transition:background .25s var(--swift)}
+.launchSearch:focus-within{background:#11223c79;box-shadow:inset 0 0 0 1px #d8e8ff54,0 4px 18px #0819321f}
+.launchSearch svg{color:#d7e6f2}
+.launchSearch input{background:transparent;font:400 20px var(--ui);border:0;outline:none;min-width:0;flex:1;user-select:text}
+.launchSearch button{width:30px;height:30px;background:#ffffff19;border-radius:50%}
+.launcher .tabs{display:flex;gap:9px;margin-top:23px;flex:none;align-items:center}
+.tabs button{font-size:17px;padding:9px 21px;font-weight:455;color:#d5e0ece0}
+.launchResults{width:100%;display:grid;grid-template-columns:repeat(8,1fr);grid-auto-rows:123px;align-content:start;row-gap:8px;column-gap:6px;margin-top:36px;padding:0 8px 9px;overflow:auto;scrollbar-width:thin;scrollbar-color:#e4f1ff36 transparent}
+.launchResults .appbtn{gap:13px;align-self:stretch;width:100%;font:420 16px/1.32 var(--ui);padding:8px 5px;justify-content:flex-start;border-radius:22px}
+.launchResults .appbtn>span:last-child{width:100%;word-break:break-word;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.launchResults .appbtn .icon{width:67px;filter:drop-shadow(0 7px 9px #00162c32)}
+.launchResults .appbtn:hover .icon{transform:translateY(-4px) scale(1.09)}
+.launchResults .appbtn:focus-visible{outline-offset:-3px}
+.launchResults .noResults{grid-column:1/-1;display:grid;place-content:center;place-items:center;gap:14px;margin-top:140px;font-size:22px;color:#e6eff7b5}
+.noResults button{font-size:17px;background:#fff1;padding:10px 20px;border-radius:30px}
+#side .launchSheet{width:1020px;max-height:1850px;padding-top:139px}
+#side .launchResults{grid-template-columns:repeat(5,1fr);grid-auto-rows:144px;gap:10px;margin-top:48px}
+#side .launchResults .appbtn{font-size:18px}
+#side .launchResults .icon{width:78px}
+#side .tabs button{font-size:20px;padding:10px 20px}
+#side .launchSearch{height:73px;width:720px}
+#side .launchSearch input{font-size:23px}
+.launchSlide{animation:appear .28s var(--swift)}
+.pop h3{font-weight:540;font-size:22px;margin:0;letter-spacing:.015em}
+.pop p{margin:0;color:#d3e0ee;line-height:1.65;font-size:16px}
+.pop.appInfo{width:435px;min-height:330px;display:flex;align-items:center;flex-flow:column;padding:42px 28px 28px;text-align:center}
+.appInfo .icon{width:89px;margin:0 0 21px}
+.appInfo p{margin:10px 0 24px;font-size:15px;color:#c3d6e6}
+.primary,.secondary,.positionButtons>button{min-height:45px;border-radius:24px;padding:0 22px;background:#edf6ff1c;color:#f4faff;font-weight:470;font-size:16px;box-shadow:inset 0 1px #ffffff12}
+.primary{background:linear-gradient(165deg,#ffe0bb,#f6c696);color:#172230;font-weight:560;box-shadow:inset 0 1px 2px #fff5,0 4px 13px #00090e1e}
+.primary:hover{filter:brightness(1.06)}
+.secondary:hover,.positionButtons>button:hover{background:#e0eeff2b}
+.choices{display:flex;align-items:center;gap:12px;justify-content:center}
+#side .pop.appInfo,#side .pop.timerPanel,#side .pop.trackPanel{scale:1.27}
+#main .calpop{left:100px;top:296px;width:450px;transform-origin:20% top}
+#main .weatherpop{left:177px;top:292px;width:438px;padding:31px 29px;transform-origin:30% top}
+.weatherpop .now{display:flex;gap:22px;align-items:center;margin:28px 0}
+.weatherpop .now .suncloud{scale:1.7;margin:0 7px}
+.weatherpop strong{font:380 57px var(--digits)}
+.weatherpop .now p{font-size:17px}
+.weatherpop .hours{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:26px;padding-top:18px;border-top:1px solid #f1f9ff24}
+.weatherpop .hours span{display:flex;align-items:center;flex-flow:column;gap:13px;color:#d9e6f2}
+.weatherpop .hours b{font:480 20px var(--digits);color:white}
+.weatherpop .hours svg{color:#ffcf97}
+.weatherpop small{font-size:14px;color:#b4c6d4;font-weight:430}
+.settings{right:34px;top:80px;width:376px;padding:24px 27px 28px;transform-origin:95% top}
+.settings h3{margin:2px 0 15px}
+.checkline{display:flex;align-items:center;justify-content:flex-start;gap:13px;text-align:left;width:100%;font-size:17px;padding:16px 0;color:#f9fbfe}
+.checkline svg{color:#d0e1f0}
+.checkline i{margin-left:auto;width:46px;height:27px;background:#b3d0e52d;border-radius:30px;display:block;position:relative;transition:background .25s var(--swift)}
+.checkline i::before{content:"";position:absolute;width:21px;height:21px;border-radius:50%;background:white;left:3px;top:3px;transition:left .25s var(--swift);box-shadow:0 1px 4px #0f23312b}
+.checkline[aria-checked=true] i{background:#f6bc84}
+.checkline[aria-checked=true] i::before{left:22px}
+.settings label{display:grid;grid-template-columns:1fr auto;gap:18px;margin:15px 0 25px;padding-top:22px;border-top:1px solid #ffffff22}
+.settings label span{opacity:.85}
+.settings label input{grid-column:1/-1;width:100%;margin:0}
+.settings .secondary{width:100%}
+.pop.filepop{width:377px;bottom:134px;right:440px;padding:27px;transform-origin:center bottom}
+.filepop h3{margin-bottom:18px;font-size:20px}
+.filepop .filegrid{display:grid;grid-template-columns:repeat(3,1fr)}
+.filepop .appbtn{font-size:14px}
+.filepop .appbtn .icon{width:57px}
+.filepop p{margin-top:17px;font-size:14px;color:#cfdeea}
+.pop.timerPanel{padding:27px 31px 31px;width:390px;text-align:center}
+.timerPanel h3{font-size:20px}
+.timerPanel .clockRead{font:315 79px/1.26 var(--digits);letter-spacing:-.025em;display:block;margin:15px 0 8px;font-variant-numeric:tabular-nums}
+.positionButtons{display:flex;gap:8px;justify-content:center;margin:19px 0 26px}
+.positionButtons>button{font-size:15px;min-height:37px;flex:1;padding:0 12px}
+.positionButtons .active{box-shadow:inset 0 0 0 1.7px #f2c59a;color:#ffdcbb}
+.pop.taskEditor{width:595px;padding:38px 40px;border-radius:37px}
+.taskEditor h3{font-size:27px;margin-bottom:22px}
+.taskEditor input{width:100%;background:#10253a70;padding:17px 21px;font-size:23px;border:1px solid #e2f4ff2a;border-radius:20px;user-select:text;outline:none}
+.taskEditor input:focus{border-color:#f2c292af}
+.taskEditor .choices{margin-top:25px;justify-content:flex-end}
+.taskEditor .choices button{font-size:20px;padding:0 27px;height:51px;border-radius:27px}
+.taskEditor p{font-size:17px;margin-top:16px;color:#c6d3df}
+.pop.trackPanel{width:405px;padding:25px 10px 9px}
+.trackPanel h3{margin:0 15px}
+.trackPanel .trackselect{gap:9px;padding:19px 5px 8px}
+.trackPanel .trackselect button{font-size:17px}
+.trackPanel .cover{width:58px}
+.overlayIn{animation:appear .26s var(--swift)}
+.screen:has(.launcher) .desktop>.widget,.screen:has(.launcher) .desktop>.dockwrap,.screen:has(.launcher) .desktop>.status,.screen:has(.launcher) .desktop>.islewrap{opacity:0;transition-duration:.24s}

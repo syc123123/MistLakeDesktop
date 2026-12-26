@@ -1,0 +1,113 @@
+/* Mist Lake 1.1 · native glass colors change together with a wallpaper pair. */
+@property --warm {syntax:"<color>";inherits:true;initial-value:#ffd2a4}
+@property --glint {syntax:"<color>";inherits:true;initial-value:#acc8e1}
+@property --deep {syntax:"<color>";inherits:true;initial-value:#0a1b30}
+.screen:not(.still){transition:--warm 1.25s ease,--glint 1.25s ease,--deep 1.25s ease}
+.screen.toned{
+ --fog:color-mix(in srgb,var(--glint) 23%,transparent);
+ --frost:color-mix(in srgb,var(--glint) 9%,transparent);
+ --ink:color-mix(in srgb,var(--deep) calc(var(--panel)*100%),transparent);
+ --shine:color-mix(in srgb,var(--warm) 65%,white);
+ --lit:color-mix(in srgb,var(--warm) 90%,transparent);
+ --line-shadow:color-mix(in srgb,var(--deep) 54%,transparent);
+}
+.toned .desktop .widget .glass,#main.toned #shelf .glass,#side.toned #player{
+ background:linear-gradient(138deg,var(--fog),var(--frost) 49%,color-mix(in srgb,var(--glint) 4%,transparent)),var(--ink);
+}
+.toned .desktop .glass::before{background:linear-gradient(135deg,color-mix(in srgb,var(--glint) 74%,white) 0%,var(--frost) 38%,transparent 60%,var(--fog))}
+.toned .scrim .pop{background:linear-gradient(140deg,var(--fog),var(--frost) 65%),color-mix(in srgb,var(--deep) 81%,transparent)}
+#main.toned .status{background:color-mix(in srgb,var(--deep) 31%,transparent)}
+.toned .dock{background:linear-gradient(155deg,var(--fog),var(--frost) 47%,var(--fog)),color-mix(in srgb,var(--deep) calc(var(--panel)*88%),transparent)}
+#main.toned .timebtn,#side.toned #sideClock{color:#fff;text-shadow:0 2px 12px var(--line-shadow),0 5px 40px var(--line-shadow),0 0 56px color-mix(in srgb,var(--warm) 12%,transparent)}
+#main.toned .timeinfo button,#side.toned #sideHeader{text-shadow:0 2px 8px var(--line-shadow),0 2px 23px var(--deep)}
+#main.toned .timebtn .colon,#side.toned #sideClock .colon{color:var(--shine)}
+.toned .monthGrid button.selected,.toned .weekbar .today b,.toned .task.done .dot,.toned .choices button.primary{color:#172536;background:linear-gradient(145deg,var(--shine),var(--warm));box-shadow:0 2px 8px #04172914}
+.toned .monthGrid button.current{box-shadow:inset 0 0 0 1.5px var(--warm)}
+.toned .monthGrid .weekend:not(.faint,.selected),.toned .wave,#side.toned #player .trackbar button{color:var(--warm)}
+.toned .checkline[aria-checked=true] i,.toned .monthGrid button.hastasks::after,.toned .taskProgress>i{background:var(--warm)}
+.toned .monthGrid .selected.hastasks::after{background:#213344}
+.toned .liveLine.hasLine .lyricFlag{color:var(--warm);border-color:color-mix(in srgb,var(--warm) 53%,transparent)}
+.toned .progress input,.toned .settings input{color:var(--warm);accent-color:var(--warm)}
+.toned .taskEditor input:focus{border-color:var(--warm)}
+.toned .wallCard [aria-pressed=true] .wallPair{outline-color:var(--warm)}
+.toned .dockitem.running::after{background:var(--shine)}
+.toned .checkline[aria-checked=true] i::before{background:var(--deep)}
+.toned button:focus-visible{outline-color:var(--warm)}
+/* The left launcher keeps its full hit area while the application grid is hidden. */
+#main.air #shelf{width:344px;max-width:calc(100% - 28px);--lift:0px}
+#main.air #shelf.snapShelf:not(.drag){left:104px!important;top:318px!important}
+#main.air #shelf.unfolded:not(.drag){margin-top:calc(0px - var(--lift))}
+#main.air #shelf section{padding:9px 10px;border-radius:27px;box-shadow:inset 0 0 0 1px #edf8ff24,0 8px 25px #081c3112}
+#main.air #shelf .shelftop{padding:0;gap:6px}
+#main.air #shelfTabs{gap:5px;flex:1}
+#main.air #shelfTabs button{flex:1;gap:6px;color:#fff;font-weight:430;letter-spacing:.08em}
+#main.air #shelfTabs button[aria-pressed=true]{background:color-mix(in srgb,var(--glint) 23%,transparent);box-shadow:inset 0 1px 0 #ffffff33;color:#fff}
+#main.air #shelfgrid{max-height:0;overflow:hidden;opacity:0;margin:0;visibility:hidden;transition:max-height .23s var(--swift),opacity .14s ease,margin .22s var(--swift),visibility 0s .24s}
+#main.air #shelf.unfolded #shelfgrid{max-height:219px;visibility:visible;opacity:1;margin:17px 0 8px;transition:max-height .29s var(--swift),opacity .2s .055s,margin .23s var(--swift),visibility 0s}
+#main.air #shelf.unfolded section{background-color:color-mix(in srgb,var(--deep) calc(var(--panel)*100% + 8%),transparent)}
+#main.air #shelf .appbtn:focus-visible{outline-offset:-2px}
+#main.air #shelfgrid .appbtn>span:last-child{padding:0 1px}
+#main.air #shelf.unfolded{z-index:4}
+/* No change to the user's pin order or assigned applications. */
+#main.air #dock{height:79px;border-radius:26px;padding:0 13px;gap:1px}
+#main.air #dock .dockitem{height:76px;width:66px}
+#main.air #dock .dockitem .icon{width:51px}
+#main.air #dock .dockline{height:39px;margin:0 9px}
+#main.air #dock .dockitem.running::after{bottom:3px;width:4px;height:4px}
+#main.air #dockwrap{padding-bottom:25px}
+.air .dock.glass{box-shadow:inset 0 1px 1px #f6ffff50,inset 0 -1px 1px #eaf6ff33,0 10px 27px #0a1d301e}
+.air .dock .icon:not(.grid){-webkit-box-reflect:unset}
+#side.air #sideDock{height:94px;border-radius:31px}
+#side.air #sideDock .dockitem{width:79px;height:87px}
+#side.air #sideDock .dockitem .icon{width:60px}
+#side.air #sideDock .dockitem.running::after{bottom:4px}
+/* Empty day: seven dates and quick add. Busy day: full month and to-dos. */
+#sideWeekBar{display:none;top:221px;left:74px;width:932px}
+#side.air.weekOnly #sideWeekBar{display:block}
+#side.air.weekOnly #sideCalendar,#side.air.weekOnly #sideTodos,#side:not(.air) [data-action=weekfold]{display:none}
+#side.air:not(.weekOnly) #sideCalendar,#side.air:not(.weekOnly) #sideTodos,#side.air.weekOnly #sideWeekBar{animation:weekUp .28s var(--swift) both}
+@keyframes weekUp{from{opacity:0;translate:0 -5px}to{opacity:1;translate:0 0}}
+.weekbar{position:relative;display:flex;align-items:center;gap:24px;padding:27px 35px;z-index:1;border-radius:34px}
+#weekDays{display:grid;grid-template-columns:repeat(7,1fr);width:615px;flex:none}
+#weekDays button{display:flex;flex-direction:column;align-items:center;gap:10px;border-radius:21px;position:relative}
+#weekDays small{color:#e5f0fbdf;font-weight:440;font-size:18px}
+#weekDays b{display:grid;place-items:center;min-width:50px;height:50px;font:450 28px/1 var(--digits);border-radius:50%;font-variant-numeric:tabular-nums;transition:background .16s}
+#weekDays button:not(.today):hover b{background:#fff2}
+.weekbar .today b{color:#253547;background:linear-gradient(160deg,#ffdfb9,#f6bd90);font-weight:650}
+#weekDays .today small{color:var(--warm)}
+#weekDays .planned::after{content:"";position:absolute;width:5px;height:5px;background:var(--warm);bottom:-8px;left:calc(50% - 2.5px);border-radius:50%}
+.weekbar .brief{display:flex;flex-direction:column;gap:5px;align-items:flex-start;min-width:0;flex:1;border-left:1px solid #cfddf62d;padding-left:23px;margin-left:4px}
+.weekbar .brief button{white-space:nowrap;border-radius:14px;justify-content:flex-start;padding:7px 11px;gap:7px}
+.weekbar .brief b{font-size:22px;font-weight:550;letter-spacing:.025em;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.weekbar .brief i svg{width:18px;height:18px}
+.weekbar .brief button:first-child i{color:#d9e9fbab}
+.weekbar .brief button:last-child{font-size:19px;color:var(--warm)}
+.weekbar .brief button:hover{background:#ffffff14}
+#side.air .monthHead>div{gap:4px}
+#side.air .monthHead>div button{width:37px;height:37px}
+#side.air .monthHead button[data-action=weekfold]{margin-left:6px;color:var(--warm)}
+/* Controls are reachable with keyboard and on smaller logical displays. */
+.screen .settings{width:436px;padding:24px 28px 21px;max-height:955px;overflow:auto;scrollbar-width:thin;scrollbar-color:#b7d2e550 transparent}
+.screen .settings h3{margin:0 0 16px}
+.screen .settings .checkline{padding:10px 1px}
+.screen .settings .checkline:nth-of-type(7){padding-top:10px;border-top:0;margin-top:0}
+.screen .settings .checkline[data-toggle=focus],.screen .settings .checkline[data-toggle=weather]{border-top:1px solid #e5f6ff21;margin-top:6px;padding-top:15px}
+.screen .settings label{margin:8px 0 16px;padding-top:14px;gap:12px}
+.screen .settings .settingsWall{margin-bottom:6px}
+.screen .settingsWall .toneChip{width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px;display:inline-block;background:var(--warm)}
+.screen .settingsWall small{white-space:nowrap}
+.still #shelfgrid,.still .dock,.still #sideWeekBar,.still #sideCalendar,.still #sideTodos{transition:none!important;animation:none!important}
+.resting .screen *,.resting .screen *::before,.resting .screen *::after{animation-play-state:paused!important;transition:none!important}
+/* Give touch and mouse a larger seek target than the visible 4px progress track. */
+.screen .progress input,#player .progress input{height:22px;background:linear-gradient(to right,currentColor var(--pct),#cdd6e436 var(--pct)) no-repeat center/100% 4px}
+.screen .progress input:enabled{cursor:pointer}
+.screen .progress input:disabled{opacity:1;cursor:default}
+.screen .progress input:enabled:is(:active,:hover,:focus-visible)::-webkit-slider-thumb{opacity:1;background:var(--warm);box-shadow:0 0 0 4px #fff2}
+.screen .progress input:disabled::-webkit-slider-thumb{opacity:0}
+#player:has(.liveLine) .progress{margin:0 0 10px;font-size:15px}
+#player:has(.progress) .liveLine{margin:8px 0 5px;height:34px}
+.miniplayer:has(.liveLine) .progress{margin:0 0 7px}
+.miniplayer:has(.progress) .liveLine{margin:6px 0 2px;height:30px}
+#isle.expanded:has(.liveLine+.progress),#islebody:has(.liveLine+.progress){height:240px}
+#player .artBtn:has(img[src^="data:image"]) .cover{box-shadow:0 13px 29px #07142452,0 0 0 1px #ffffff35}
+@media(prefers-reduced-motion:reduce){.screen{transition:none!important}}

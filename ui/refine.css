@@ -1,0 +1,32 @@
+.status{background:rgba(14,31,51,.21);backdrop-filter:blur(28px) saturate(120%);height:43px;padding:0 6px;gap:3px;top:20px;border-radius:25px;box-shadow:inset 0 1px #ffffff2b,inset 0 0 0 1px #dfedff12}
+.status .hairline{margin:0 3px}
+.status .control{padding:0 11px 0 9px}
+#sideHeader{top:59px}
+#sideCalendar,#sideTodos{top:221px}
+#shelf .appbtn{font-size:12.5px}
+#shelfTabs button{font-size:15.5px}
+.timebtn{font-weight:285}
+#shelf .glass{background-color:rgba(9,28,49,calc(var(--panel)*.96))}
+.dockitem:not(.moving){transition:transform .24s var(--spring),translate .24s var(--spring)}
+.timebtn,.timeinfo button{cursor:pointer}
+#clock{touch-action:none}
+#side .todoList{touch-action:pan-y}
+#player{touch-action:none}
+#player .progress{touch-action:auto}
+.launchResults .appbtn{font-size:15.5px}
+#side .launchResults .appbtn{font-size:17.5px}
+#side .taskRow>button:last-child:focus-visible{opacity:1}
+.launchSheet{max-height:1078px;padding-top:58px}
+.launchResults{grid-auto-rows:121px;row-gap:6px;margin-top:31px}
+#side .launchSheet{max-height:1918px;padding-top:116px}
+#side .launchResults{grid-auto-rows:140px;gap:9px}
+.launchResults .appbtn{padding:7px 5px 4px;gap:11px}
+.launchResults .appbtn>span:last-child{font-size:15.5px}
+#side .launchResults .appbtn>span:last-child{font-size:17.5px}
+#side .todoHead button:first-child{white-space:nowrap}
+.launcher .popclose:focus-visible{outline-color:var(--warm)}
+#main .status svg{filter:drop-shadow(0 1px 1px #10223821)}
+#side .monthHead>button span{opacity:.95}
+#side .calendar .week{color:#e4eef9}
+#side .monthGrid .faint{opacity:.48}
+@media(hover:none){.taskRow>button:last-child{opacity:.65}#main.zen .dockwrap .dock,#main.hidedock .dockwrap .dock{translate:0 0;opacity:.81}}
