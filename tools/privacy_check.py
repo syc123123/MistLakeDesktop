@@ -16,7 +16,8 @@ FILE = re.compile(
     r"src/(?:[a-zA-Z0-9_-]+\.cs|MistLake\.exe\.config|MistLake\.ico)|"
     r"ui/(?:[a-zA-Z0-9_-]+\.(?:js|css)|index\.html)|"
     r"tests/[a-zA-Z_0-9-]+\.(?:cs|py)|tools/[a-zA-Z_0-9-]+\.py|"
-    r"assets/(?:checksums\.sha256|(?:hd|thumb)/(?:0[1-7]|1[1-5])-(?:main|side)\.(?:png|jpg)))"
+    r"assets/(?:checksums\.sha256|preview/(?:main|side|picker|library)\.jpg|"
+    r"(?:hd|thumb)/(?:0[1-7]|1[1-5])-(?:main|side)\.(?:png|jpg)))"
 )
 SCAN = {
     "local path": r"(?i)(?:[a-z]:[\\/]+(?:users|software|windows|documents|program files|desktop|work|projects)[\\/]|/(?:home|Users)/[^/\s]{2,}/|file:/{2,3}[a-z]:)",
@@ -130,7 +131,7 @@ def check(rev):
                 raise SystemExit("Incomplete Git object read.")
             total += len(data)
             suffix = PurePosixPath(path).suffix
-            counts[suffix] += 1
+            counts["preview" if path.startswith("assets/preview/") else suffix] += 1
             if suffix in (".png", ".jpg", ".ico"):
                 if hashlib.sha256(data).hexdigest() != approved.get(path):
                     write_problem(path, "image needs review and a matching inventory entry")
@@ -144,7 +145,7 @@ def check(rev):
                     if not ok or i != len(data):
                         write_problem(path, "unexpected PNG metadata")
                 elif suffix == ".jpg" and any(x in data for x in (b"Exif\x00", b"Photoshop 3.0", b"http://ns.adobe.com/xap")):
-                    write_problem(path, "EXIF, IPTC or XMP in thumbnail")
+                    write_problem(path, "EXIF, IPTC or XMP in JPEG")
             else:
                 check_content(path, data, markers)
     finally:
@@ -155,7 +156,8 @@ def check(rev):
         for message in issues:
             print(message, file=sys.stderr)
         raise SystemExit("Privacy review required. No matching values were printed.")
-    print(f"Privacy check OK: {len(items)} files ({counts['.png']} UHD, {counts['.jpg']} thumbnails), {total} bytes.")
+    print(f"Privacy check OK: {len(items)} files ({counts['.png']} UHD, "
+          f"{counts['.jpg']} thumbnails, {counts['preview']} previews), {total} bytes.")
 
 
 if __name__ == "__main__":

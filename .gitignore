@@ -22,6 +22,12 @@
 !/assets/checksums.sha256
 !/assets/hd/
 !/assets/thumb/
+!/assets/preview/
+/assets/preview/*
+!/assets/preview/main.jpg
+!/assets/preview/side.jpg
+!/assets/preview/picker.jpg
+!/assets/preview/library.jpg
 /assets/hd/*
 !/assets/hd/[01][0-9]-main.png
 !/assets/hd/[01][0-9]-side.png
