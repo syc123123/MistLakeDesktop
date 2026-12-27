@@ -13,6 +13,7 @@ internal class Media {
  public int LocalPlayerId{get{return windowPlayer==null?0:windowPlayer.owner;}}
  public bool LocalPlaying{get{return windowPlayer!=null&&windowPlayer.audio!=0;}}
  bool sending;
+ public bool CloudOnly;
  long tryWindowsAt,quietSince;
  bool busy;string key="";string cover="";string title="";string artist="";long update;long last=0;
  public object state;
@@ -80,7 +81,7 @@ internal class Media {
   active=true;if(Publish!=null)Publish(state);
  }
  GlobalSystemMediaTransportControlsSession Choose(PlayerBridge player){
-  var best=manager.GetCurrentSession();
+  var best=CloudOnly?null:manager.GetCurrentSession();
   int score=-1;
   foreach(var item in manager.GetSessions()){
    try{
@@ -89,6 +90,7 @@ internal class Media {
     bool running=info.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
     if(!running&&info.PlaybackStatus!=GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused)continue;
     bool cloud=NetEase(item.SourceAppUserModelId);
+    if(CloudOnly&&!cloud)continue;
     int priority=(running?10:0)+(cloud?4:0)+(best!=null&&item.SourceAppUserModelId==best.SourceAppUserModelId?1:0);
     if(priority>score){score=priority;best=item;}
    }catch{}
@@ -128,6 +130,7 @@ internal class Media {
     if(paired&&String.IsNullOrWhiteSpace(artist))artist=fallback.artist;
     cover=await Art(meta.Thumbnail);update=Store.Now;
    }
+   if(CloudOnly&&!NetEase(session.SourceAppUserModelId)){ShowWindowTrack(fallback);return;}
    selected=session;windowPlayer=paired?fallback:null;
    var tl=session.GetTimelineProperties();double total=0,pos=0;
    if(tl!=null){
@@ -159,7 +162,7 @@ internal class Media {
     return false;
    }finally{sending=false;}
   }
-  var s=selected;if(s==null)return false;
+  var s=selected;if(s==null||(CloudOnly&&!NetEase(s.SourceAppUserModelId)))return false;
   bool ok=false;
   if(input=="play"){
    var info=s.GetPlaybackInfo();

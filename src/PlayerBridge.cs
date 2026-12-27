@@ -59,13 +59,20 @@ internal static class OutputSessions {
  // Some clients keep their output session open during pause. Check only the
  // player-specific Windows level meter. No waveform, audio buffer or recording.
  public static int Playback(string player){bool quiet;return Playback(player,out quiet);}
- public static int Playback(string player,out bool quiet){
+ [ComImport,Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+ interface ISimpleVolume {
+  [PreserveSig] int SetMasterVolume(float value,ref Guid context);
+  [PreserveSig] int GetMasterVolume(out float value);
+ }
+ public static int Volume(string player,int step){bool quiet;return Inspect(player,out quiet,step);}
+ public static int Playback(string player,out bool quiet){return Inspect(player,out quiet,0);}
+ static int Inspect(string player,out bool quiet,int step){
   quiet=false;
   IEnumerator enumerator=null;ICollection ends=null;
   try{
    var pids=new HashSet<uint>();
    foreach(var p in Process.GetProcessesByName(player))using(p){pids.Add((uint)p.Id);}
-   if(pids.Count==0)return 0;
+   if(pids.Count==0)return step==0?0:-1;
    enumerator=(IEnumerator)new Devices();
    if(enumerator.EnumAudioEndpoints(0,1,out ends)<0||ends==null)return -1;
    uint count;if(ends.GetCount(out count)<0)return -1;
@@ -83,6 +90,13 @@ internal static class OutputSessions {
        if(sessions.GetSession(i,out control)<0||control==null)continue;
        var more=control as IControl2;uint pid;int state;
        if(more!=null&&more.GetProcessId(out pid)>=0&&pids.Contains(pid)&&control.GetState(out state)>=0&&state==1){
+        if(step!=0){
+         var vol=control as ISimpleVolume;float current;
+         if(vol==null||vol.GetMasterVolume(out current)<0)continue;
+         float next=Math.Max(0,Math.Min(1,current+Math.Sign(step)*0.04f));Guid context=Guid.Empty;
+         if(vol.SetMasterVolume(next,ref context)<0)return -1;
+         return (int)Math.Round(next*100);
+        }
         var level=control as ILevel;
         float value;
         if(level!=null&&level.GetPeakValue(out value)>=0&&value<=0.0000001f){quiet=true;continue;}
@@ -92,7 +106,7 @@ internal static class OutputSessions {
      }
     }catch(COMException){}finally{Release(sessions);Release(mgr);Release(device);}
    }
-   return checkedDevice?0:-1;
+   return step==0&&checkedDevice?0:-1;
   }catch(Exception){return -1;}
   finally{Release(ends);Release(enumerator);}
  }

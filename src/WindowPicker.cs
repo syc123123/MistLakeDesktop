@@ -55,8 +55,8 @@ internal sealed class WindowPicker {
    int actual;
    return Native.IsWindow(Window)&&Native.IsWindowVisible(Window)&&Native.GetWindowThreadProcessId(Window,out actual)!=0&&actual==Pid;
   }
-  internal object Row(int i){
-   return new{slot=i,group=Group,title=Caption,screen=Screen,minimized=Minimized,tab=Tab!=null,selected=Tab!=null&&Tab.Selected};
+  internal object Row(int i,Screen screen){
+   return new{slot=i,local=System.Windows.Forms.Screen.FromHandle(Window).DeviceName==screen.DeviceName,group=Group,title=Caption,screen=Screen,minimized=Minimized,tab=Tab!=null,selected=Tab!=null&&Tab.Selected};
   }
  }
  static bool IsBrowser(string target){
@@ -65,27 +65,29 @@ internal sealed class WindowPicker {
  static bool Allowed(string target){
   return !String.IsNullOrWhiteSpace(target)&&!new[]{"rundll32","cmd","msiexec","powershell","pwsh","wscript","conhost","python","pythonw","java","javaw","msedge_proxy","Update"}.Contains(target,StringComparer.OrdinalIgnoreCase);
  }
- internal static List<Item> Find(string target,string app){
+ internal static List<Item> Find(string target,string app,bool all=false){
   var matches=new List<Item>();
-  if(!Allowed(target))return matches;
+  if(!all&&!Allowed(target))return matches;
   bool folders=String.Equals(target,"explorer",StringComparison.OrdinalIgnoreCase);
   if(folders&&app!="文件资源管理器")return matches;
-  var owners=new HashSet<int>();
+  var owners=new HashSet<int>();int self=Process.GetCurrentProcess().Id;
+  if(!all){
   try{
    foreach(var process in Process.GetProcessesByName(target))using(process)owners.Add(process.Id);
   }catch{return matches;}
-  if(owners.Count==0)return matches;
+  if(owners.Count==0)return matches;}
   Native.EnumWindows(delegate(IntPtr h,IntPtr unused){
    try{
     if(!Native.IsWindowVisible(h)||Native.GetWindow(h,4)!=IntPtr.Zero||(Native.GetWindowLong(h,-20)&0x80)!=0)return true;
     int pid;Native.GetWindowThreadProcessId(h,out pid);if(pid<=0)return true;
-    if(!owners.Contains(pid))return true;
+    if(all?pid==self:!owners.Contains(pid))return true;
     int cloaked;
     if(DwmGetWindowAttribute(h,14,out cloaked,4)==0&&cloaked!=0)return true;
     bool minimized=Native.IsIconic(h);
     Native.Rect bounds;
     if(!minimized&&Native.GetWindowRect(h,out bounds)&&(bounds.r-bounds.l<40||bounds.b-bounds.t<28))return true;
     var cls=new StringBuilder(128);GetClassName(h,cls,cls.Capacity);
+    if(all&&new[]{"Progman","WorkerW","Shell_TrayWnd","Shell_SecondaryTrayWnd","Windows.UI.Core.CoreWindow"}.Contains(cls.ToString()))return true;
     if(folders&&cls.ToString()!="CabinetWClass"&&cls.ToString()!="ExploreWClass")return true;
     if(IsBrowser(target)&&!cls.ToString().StartsWith("Chrome_WidgetWin_",StringComparison.Ordinal))return true;
     var title=new StringBuilder(600);
@@ -108,7 +110,7 @@ internal sealed class WindowPicker {
   var pages=await Task.WhenAll(windows.Select(Expand));
   return pages.SelectMany(group=>group).ToList();
  }
- static async Task Activate(Surface view,Item item,bool chooseTab){
+ internal static async Task Activate(Surface view,Item item,bool chooseTab){
   if(!item.StillHere()){view.Send("notice","窗口已关闭，请重新选择");return;}
   if(chooseTab&&item.Tab!=null){
    var live=Task.Run(()=>item.Tab.StillInStrip());
@@ -132,6 +134,9 @@ internal sealed class WindowPicker {
  long expires;
  List<Item> rows;
  public bool Pending{get{return token!=null;}}
+ internal Item Lookup(string id,int slot){
+  return token==id&&rows!=null&&slot>=0&&slot<rows.Count&&Store.Now<expires?rows[slot]:null;
+ }
  public void Cancel(){token=null;rows=null;expires=0;}
  public void Dismiss(string id){if(token==id)Cancel();}
  public void Expire(long now){if(Pending&&now>=expires)Cancel();}
@@ -146,9 +151,9 @@ internal sealed class WindowPicker {
    var candidates=await Options(name,windows);
    if(view.stopped||token!=id||!view.shown)return;
    candidates.RemoveAll(row=>!row.StillHere());
-   if(candidates.Count>1){
+   if(candidates.Count>1||(candidates.Count==1&&System.Windows.Forms.Screen.FromHandle(candidates[0].Window).DeviceName!=view.monitor.DeviceName)){
     rows=candidates;
-    view.Send("windows",new{request,app,rows=rows.Select((r,i)=>r.Row(i)).ToArray()});
+    view.Send("windows",new{request,app,rows=rows.Select((r,i)=>r.Row(i,view.monitor)).ToArray()});
     return;
    }
    if(candidates.Count==1)await Activate(view,candidates[0],false);

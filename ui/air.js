@@ -21,7 +21,7 @@ function paintScene(id){
 }
 function positionShelf(){
  if(view!=='main')return;
- const saved=store['pos-main']||{},p=saved.shelf;
+ const saved=store[positionKey()]||store['pos-main']||{},p=saved.shelf;
  // Optically align just the original group with the clock. Do not change saved coordinates.
  const tidy=!saved.clock&&!p;
  groupShelf.classList.toggle('snapShelf',airEnabled()&&tidy&&!groupShelf.classList.contains('drag'));
@@ -84,7 +84,7 @@ function refreshAgenda(){
  if(row.dataset.snapshot!==buttons){row.innerHTML=buttons;row.dataset.snapshot=buttons}
  const label=$('.brief [data-action=weekshow] b');
  label.textContent=pending?'今日待办 · '+pending:'今日待办';
- const tools=$('#month .monthHead>div');
+ taskHead();const tools=$('#month .monthHead>div');
  if(tools&&!$('[data-action=weekfold]',tools)){
   tools.insertAdjacentHTML('beforeend',`<button data-action="weekfold" title="收起为周历" aria-label="收起为周历">${g('up',19)}</button>`);
  }
@@ -123,7 +123,7 @@ function setRest(value){
  resting=!!value;
  document.body.classList.toggle('resting',resting);
  requestLine();
- if(!resting&&screenOn){drawTime();updateFocus();updateTrack();renderWeather()}
+ if(!resting&&screenOn){if(config)changeWall(config.current);drawTime();updateFocus();updateTrack();renderWeather()}
 }
 function ambientReport(){
  const w=$('#sideWeekBar'),s=$('#shelf');

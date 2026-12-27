@@ -17,8 +17,8 @@ SDK_SHA256 = "ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b"
 SDK_URL = ("https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/"
            f"{SDK_VERSION}/microsoft.web.webview2.{SDK_VERSION}.nupkg")
 DLLS = ("Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll")
-MODULES = ("icons", "desktop", "panels", "drag", "live", "air", "picker", "interaction")
-STYLES = ("frame", "main", "side", "panels", "refine", "live", "air", "picker")
+MODULES = ("icons", "desktop", "panels", "drag", "live", "air", "picker", "productivity", "controls", "interaction")
+STYLES = ("frame", "main", "side", "panels", "refine", "live", "air", "picker", "extras")
 PAIRS = (1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15)
 
 

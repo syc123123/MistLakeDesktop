@@ -23,11 +23,11 @@ function dockIcon(k,side=false){
  const data=special[k]?'data-action="'+special[k]+'"':'data-app="'+esc(k)+'"';
  const label=k==='启动台'?'启动台':k==='桌面文件'?'桌面文件':nice(k);
  const running=activeApps.has(k);
- return `<button aria-label="${esc(k)}" class="dockitem${running?' running':''}" ${data} ${!side&&pinned.includes(k)?'data-pin="'+esc(k)+'"':''}><span class="tip">${esc(label)}</span>${imageIcon(k)}</button>`;
+ return `<button aria-label="${esc(k)}" class="dockitem${running?' running':''}" ${data} ${(side?sidePins:pinned).includes(k)?'data-pin="'+esc(k)+'"':''}><span class="tip">${esc(label)}</span>${imageIcon(k)}</button>`;
 }
 function renderDocks(){
  $('#dock').innerHTML=['启动台','文件资源管理器',null,...pinned,null,'桌面文件','回收站'].map(k=>dockIcon(k)).join('');
- $('#sideDock').innerHTML=['启动台',null,...sidePins].map(k=>dockIcon(k,true)).join('');
+ $('#sideDock').innerHTML=['启动台',null,...sidePins].map(k=>dockIcon(k,true)).join('');renderFolders();
 }
 function drawTime(){
  const dt=new Date(),t=timeStr(dt),dayChanged=dayKey(today)!==dayKey(dt);
@@ -47,7 +47,7 @@ function drawTime(){
   $('#sideDay').textContent=pad(dt.getDate());
   $('#sideWeek').textContent='星期'+weekdays[dt.getDay()];
   $('#sideMonth').textContent=dt.getFullYear()+' 年 '+(dt.getMonth()+1)+' 月';
-  $$('.winclock').forEach(el=>el.textContent=t)
+  taskHead();$$('.winclock').forEach(el=>el.textContent=t)
  }
 }
 function drawTimer(){
@@ -81,8 +81,9 @@ function drawCalendar(){
 function drawTasks(){
  const tasks=toDos[dayKey(chosen)]||[],done=tasks.filter(t=>t.done).length;
  const name=isToday(chosen)?'今日待办':(chosen.getMonth()+1)+'月'+chosen.getDate()+'日';
- const list=tasks.map((t,i)=>`<div class="taskRow"><button class="task ${t.done?'done':''}" data-task="${i}" aria-pressed="${t.done}"><span class="dot">${t.done?g('check',16):''}</span><span>${esc(t.name)}</span></button><button data-remove="${i}" aria-label="移除待办">${g('close',18)}</button></div>`).join('');
+ const list=tasks.map((t,i)=>`<div class="taskRow"><button class="task ${t.done?'done':''}" data-task="${i}" aria-pressed="${t.done}"><span class="dot">${t.done?g('check',16):''}</span><span>${t.alarm?timeStr(new Date(t.alarm))+'　':''}${esc(t.name)}</span></button><button class="editOne" data-edit="${i}" title="编辑、改期或专注">•••</button><button data-remove="${i}" aria-label="移除待办">${g('close',18)}</button></div>`).join('');
  $('#tasks').innerHTML=`<div class="todoHead"><button title="回到今天" data-action="today">${name}<span class="count">${done} / ${tasks.length}</span></button><button class="addtask" data-action="addtask" aria-label="添加待办">${g('plus',24)}</button></div><div class="todoList">${list||'<div class="emptyTasks"><span>这天还没有安排</span><button data-action="addtask">添加待办</button></div>'}</div><div class="todoFooter"><span>${tasks.length?(done===tasks.length?'全部完成':'还剩 '+(tasks.length-done)+' 项'):'暂无待办'}</span><span class="taskProgress"><i style="--done:${tasks.length?100*done/tasks.length:0}%"></i></span></div>`;
+ taskHead();
 }
 function selectDay(date){
  chosen=date;shownMonth=new Date(date.getFullYear(),date.getMonth(),1);

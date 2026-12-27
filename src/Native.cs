@@ -177,16 +177,22 @@ internal static class Native {
  }
 }
 internal sealed class Commands : NativeWindow, IDisposable {
- public bool registered;public Action Toggle;
+ public bool registered,quick;public Action Toggle,Search;
+ public bool Bind(int key){
+  if(quick)Native.UnregisterHotKey(Handle,19);
+  quick=key>=65&&key<=90&&Native.RegisterHotKey(Handle,19,0x4003,(uint)key);
+  return quick;
+ }
  public Commands(){
   var cp=new CreateParams();cp.Caption="MistLakeDesktop.Controller";cp.ExStyle=0x80;cp.Style=0;
   CreateHandle(cp);
   registered=Native.RegisterHotKey(Handle,18,0x4003,0x7A);
  }
  protected override void WndProc(ref Message m){
+  if(m.Msg==0x0312&&m.WParam.ToInt32()==19){if(Search!=null)Search();return;}
   if(m.Msg==0x0312&&m.WParam.ToInt32()==18){if(Toggle!=null)Toggle();return;}
   base.WndProc(ref m);
  }
- public void Dispose(){if(registered)Native.UnregisterHotKey(Handle,18);DestroyHandle();}
+ public void Dispose(){Bind(0);if(registered)Native.UnregisterHotKey(Handle,18);DestroyHandle();}
 }
 }

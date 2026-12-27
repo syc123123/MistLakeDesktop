@@ -13,6 +13,16 @@ internal class SourceChecks {
  }
  static void Main(string[] args){
   Store.Home=args[1];
+  string sample="明早9点交稿";bool timed;
+  var when=Controller.ParseMoment(ref sample,new DateTime(2026,12,31,18,0,0),out timed);
+  Check(timed&&sample=="交稿"&&when==new DateTime(2027,1,1,9,0,0),"tomorrow morning");
+  sample="周一 下午3:30 评审";
+  when=Controller.ParseMoment(ref sample,new DateTime(2026,12,27),out timed);
+  Check(timed&&sample=="评审"&&when==new DateTime(2026,12,28,15,30,0),"weekday reminder");
+  Check(Controller.SafeName("新项目")&&!Controller.SafeName("..")&&!Controller.SafeName("A/B")&&!Controller.SafeName("NUL"),"safe project folder");
+  var bounds=new Rectangle(-1200,120,1200,1880);
+  Check(bounds.Contains(new Controller.Slot{x=-1,y=.5,w=1.4,h=1}.In(bounds)),"window stays visible");
+  Check(Phonetic.Keys("浏览器").Contains("llq")&&Phonetic.Keys("浏览器").Contains("liulanqi"),"ICU search");
   Check(WindowPicker.Title(null,"Empty")=="Empty","blank window title");
   Check(WindowPicker.Title("A\u202eB\nC","")=="A B C","control characters");
   Check(WindowPicker.Title(new String('a',239)+"\ud83d\ude42","").Length==239,"surrogate boundary");
@@ -51,6 +61,8 @@ internal class SourceChecks {
    }
    Check(pool.All(visited.Contains),"all scenes reachable");
   }
+  opt.group="all";opt.playlists=new[]{new[]{1},new[]{11},new[]{15},new[]{7}};opt.Advance(12);Check(opt.current==11,"timed playlist");
+  opt.hold=Store.Now+120000;opt.Advance(22);Check(opt.current==11,"timed hold");opt.hold=0;
   opt.minutes=0;opt.Schedule();int before=opt.current;opt.Advance(12);
   Check(before==opt.current&&opt.next==0,"pause");
   Check(Media.Album(null)==""&&Media.Album(new byte[]{0,1})=="","invalid cover");

@@ -39,6 +39,13 @@ internal static class Store {
 internal class Options {
  public int current=11;
  public int minutes=30;
+ public int[] phases=new[]{5,10,16,19};
+ public int[][] playlists;
+ public long hold;
+ internal bool ValidPlan(){
+  return phases!=null&&phases.Length==4&&phases.All(p=>p>=0&&p<24)&&phases.SequenceEqual(phases.Distinct().OrderBy(p=>p))&&
+   (playlists==null||playlists.Length==4&&playlists.All(a=>a!=null&&a.Length<=12&&a.All(i=>Index.Contains(i))));
+ }
  public string group="all";
  public long next=0;
  public bool taskbar=true;
@@ -59,6 +66,8 @@ internal class Options {
  }
  public void Normalize(){
   if(!LocalProfile.HasPlace)weather=false;
+  if(!ValidPlan()){phases=new[]{5,10,16,19};playlists=null;}
+  if(hold<Store.Now||hold>Store.Now+86400000)hold=0;
   if(favorites==null)favorites=new List<int>();
   if(!Minutes.Contains(minutes))minutes=30;
   if(!new[]{"all","mist","light","fav"}.Contains(group))group="all";
@@ -66,11 +75,16 @@ internal class Options {
   if(!list.Contains(current))current=list.First();
   if(next<=0||next-Store.Now>minutes*60000L+5000)Schedule();
  }
- public void Schedule(){next=minutes==0?0:Store.Now+minutes*60000L;}
+ public void Schedule(){next=minutes==0?0:hold>Store.Now?hold:Store.Now+minutes*60000L;}
  public void Advance(int localHour){
-  if(minutes<=0)return;
+  if(minutes<=0||hold>Store.Now)return;
+  hold=0;
   if(!byTime){Step(1);return;}
-  current=Scenes.Pick(Pool(),current,localHour);
+  int phase=(phases.Count(p=>p<=localHour)+3)%4;
+  var pool=Pool();
+  var custom=playlists==null?new List<int>():playlists[phase].Where(pool.Contains).Distinct().ToList();
+  if(custom.Count==0)current=Scenes.Pick(pool,current,new[]{6,12,17,22}[phase]);
+  else current=custom[(custom.IndexOf(current)+1)%custom.Count];
   Schedule();
  }
  public void Step(int amount){
@@ -78,7 +92,7 @@ internal class Options {
   int pos=ids.IndexOf(current);current=ids[(pos+amount+ids.Count)%ids.Count];Schedule();
  }
  public void Go(int id){if(!Available().Contains(id))return;if(!Pool().Contains(id))group="all";current=id;Schedule();}
- public object Snapshot(){return new{current,minutes,group,next,taskbar,weather,transitions,favorites,air,ambient,byTime,saver,tones=Scenes.Colors,city=LocalProfile.City,autorun=Native.AutoStart,ids=Available(),titles=Titles};}
+ public object Snapshot(){return new{current,minutes,group,next,phases,playlists,hold,taskbar,weather,transitions,favorites,air,ambient,byTime,saver,tones=Scenes.Colors,city=LocalProfile.City,autorun=Native.AutoStart,ids=Available(),titles=Titles};}
 }
 internal sealed class Catalog : IDisposable {
  public Dictionary<string,string> links=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
@@ -124,7 +138,7 @@ internal sealed class Catalog : IDisposable {
   }
  }
  public object Snapshot(){
-  return new {apps=links.Keys.ToArray(),pictures=pictures.Get(links),defaults=LocalProfile.Current.launcher,files=docs.Select(pair=>new {name=pair.Key,kind=Directory.Exists(pair.Value)?"folder":Path.GetExtension(pair.Value).ToLowerInvariant()}).ToArray()};
+  return new {phonetic=links.Keys.Concat(docs.Keys).Distinct().ToDictionary(k=>k,k=>Phonetic.Keys(k)),apps=links.Keys.ToArray(),pictures=pictures.Get(links),defaults=LocalProfile.Current.launcher,files=docs.Select(pair=>new {name=pair.Key,kind=Directory.Exists(pair.Value)?"folder":Path.GetExtension(pair.Value).ToLowerInvariant()}).ToArray()};
  }
  public string ProcessFor(string name){
   if(name=="文件资源管理器")return "explorer";
@@ -159,7 +173,7 @@ internal sealed class Catalog : IDisposable {
 internal class Weather {
  // Coordinates are optional, supplied by a local file and never inferred from the machine.
  const string baseUrl="https://api.open-meteo.com/v1/forecast";
- const string parameters="&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=2";
+ const string parameters="&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=2";
  static string Endpoint(){
   var p=LocalProfile.Current.place;
   return baseUrl+"?latitude="+p.latitude.Value.ToString("0.####",CultureInfo.InvariantCulture)
@@ -176,6 +190,7 @@ internal class Weather {
  public async Task<bool> Refresh(){
   if(busy||!LocalProfile.HasPlace)return false;busy=true;
   try{
+   var location=LocalProfile.Current.place;
    var req=(HttpWebRequest)WebRequest.Create(Endpoint());
    req.Timeout=15000;req.ReadWriteTimeout=15000;req.AllowAutoRedirect=false;req.UserAgent="MistLakeDesktop/1.0 (private desktop)";
    using(var stop=new System.Threading.CancellationTokenSource(18000)){
@@ -187,6 +202,7 @@ internal class Weather {
      var d=Store.Json().Deserialize<Dictionary<string,object>>(t);
      var c=d["current"] as Dictionary<string,object>;
      if(!c.ContainsKey("temperature_2m")||!c.ContainsKey("weather_code")||!d.ContainsKey("daily")||!d.ContainsKey("hourly"))throw new Exception("Weather fields");
+     if(location!=LocalProfile.Current.place)return false;
      cached=d;Store.Save("weather.json",new {city=LocalProfile.City,forecast=d});
     }
    }

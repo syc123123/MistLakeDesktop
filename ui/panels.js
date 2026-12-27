@@ -22,13 +22,17 @@ const normalize=s=>s.toLowerCase().replace(/[\s._-]+/g,'');
 function matches(){
  const q=normalize(searchValue);
  const list=launcherFilter==='全部'?realApps:categories[launcherFilter];
- return !q?list:list.filter(k=>normalize(k+' '+nice(k)+' '+(aliases[k]||'')).includes(q));
+ return !q?list:list.filter(k=>normalize(k+' '+nice(k)+' '+(aliases[k]||'')+' '+(phonetic[k]||'')).includes(q));
 }
 function launchResults(){
  const all=matches(),area=$('.launchResults');
  $$('.tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===launcherFilter)));
  $('.launchSearch button').hidden=!searchValue;
  area.innerHTML=all.length?all.map(k=>appbutton(k,false)).join(''):`<div class="noResults">${g('search',34)}<span>没有找到符合条件的应用</span><button data-action="clearall">查看全部</button></div>`;
+ if(searchValue.trim()){
+  const hits=localFiles.map((f,i)=>matchesText(f.name,searchValue)?`<button class="appbtn" data-file="${i}" title="${esc(f.name)}">${g('folder',39)}<span>${esc(f.name)}</span></button>`:'').filter(Boolean);
+  if(hits.length){if(!all.length)area.innerHTML='';area.insertAdjacentHTML('beforeend',hits.join(''))}
+ }
  area.scrollTop=0;
 }
 function anchorClock(box){
@@ -42,18 +46,7 @@ function datePanel(){
  drawCalendar();anchorClock(cal);
 }
 function timerPanel(where){
- popup(where,'timer','timerPanel',`<h3>专注计时</h3><span class="clockRead timerDigits">${duration(remaining)}</span><div class="positionButtons">${[15,25,45].map(n=>`<button class="${n===focusLength?'active':''}" data-length="${n}">${n} 分钟</button>`).join('')}</div><div class="choices"><button class="secondary" data-action="timerreset">${g('undo',19)}重置</button><button class="primary" data-action="timerplay">${g(focusEnd?'pause':'play',17)}${focusEnd?'暂停':remaining>0&&remaining<focusLength*60?'继续':'开始'}</button></div>`);
-}
-function addTask(){
- const box=popup(side,'task','taskEditor',`<h3>${chosen.getMonth()+1}月${chosen.getDate()}日 · 新待办</h3><input maxlength="32" type="text" aria-label="新待办内容" autocomplete="off" placeholder="写下要做的事"><p>保存在本机 · ${chosen.getFullYear()} 年</p><div class="choices"><button class="secondary" data-action="close">取消</button><button class="primary" data-action="newtask">添加</button></div>`);
- $('input',box).focus();
-}
-function saveTask(){
- const el=$('.taskEditor input'),name=el.value.trim();
- if(!name){el.focus();notice('请先输入待办内容');return}
- if(JSON.stringify(toDos).length>200000){notice('待办数量已到上限，请先整理。');return}
- const key=dayKey(chosen);(toDos[key]??=[]).push({name,done:false});closePanels();drawTasks();drawCalendar();saveTasks();
- $('.todoList').scrollTop=$('.todoList').scrollHeight;
+ popup(where,'timer','timerPanel',`<h3>专注计时</h3><p class="focusLinked">${esc(taskForTimer()?.name||"")}</p><span class="clockRead timerDigits">${duration(remaining)}</span><div class="positionButtons">${[15,25,45].map(n=>`<button class="${n===focusLength?'active':''}" data-length="${n}">${n} 分钟</button>`).join('')}</div><div class="timerWarning" hidden></div><div class="timerExtra"><button data-x="extend">＋ 5 分钟</button>${taskForTimer()?'<button data-x="doneFocus">完成待办</button>':""}</div><div class="choices"><button class="secondary" data-action="timerreset">${g('undo',19)}重置</button><button class="primary" data-action="timerplay">${g(focusEnd?'pause':'play',17)}${focusEnd?'暂停':remaining>0&&remaining<focusLength*60?'继续':'开始'}</button></div>`);
 }
 function toggleZen(){
  zen=!zen;main.classList.toggle('zen',zen);

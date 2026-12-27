@@ -33,7 +33,8 @@ internal sealed class DesktopRoot : Panel {
 }
 internal sealed class Surface : IDisposable {
  public Screen monitor;
- public string role;
+ public string role,device;
+ public Action<Surface,string[]> Drop;
  public int no;
  public bool ready,stopped,fault,shown,resting,wantsLine;
  public void Rest(bool value){
@@ -61,15 +62,17 @@ internal sealed class Surface : IDisposable {
  public WebView2 web;
  public Action<Surface,Dictionary<string,object>> Recv;
  public bool Alive{get{return !stopped&&!fault&&root!=null&&root.IsHandleCreated&&Native.IsWindow(root.Handle)&&Native.GetParent(root.Handle)==holder;}}
- public Surface(Screen screen,int number,IntPtr target){
+ public Surface(Screen screen,int number,IntPtr target,string layout=""){
   monitor=screen;no=number;holder=target;role=monitor.Bounds.Height>monitor.Bounds.Width?"side":"main";
-  uri="https://mistlake.local/app.html?screen="+role+"&id="+number+"&v=111";
+  device=Displays.Id(screen);
+  if(layout=="main"||layout=="side")role=layout;
+  uri="https://mistlake.local/app.html?screen="+role+"&id="+number+"&v=120";
  }
  public async Task Build(CoreWebView2Environment env,bool layered){
   var bounds=monitor.Bounds;
   root=new DesktopRoot(holder,bounds.Width,bounds.Height,layered);
   web=new WebView2();web.Dock=DockStyle.Fill;web.BackColor=Color.FromArgb(19,40,63);web.DefaultBackgroundColor=Color.FromArgb(19,40,63);
-  web.AllowExternalDrop=false;
+  web.AllowExternalDrop=true;
   root.Controls.Add(web);web.CreateControl();
   await web.EnsureCoreWebView2Async(env);
   if(stopped)return;
@@ -91,6 +94,11 @@ internal sealed class Surface : IDisposable {
     string raw=e.WebMessageAsJson;
     if(raw.Length>310000)return;
     var payload=Store.Json().Deserialize<Dictionary<string,object>>(raw);
+    if(payload!=null&&Store.Field(payload,"op")=="drop"){
+     if(Drop!=null&&ready&&e.AdditionalObjects!=null)
+      Drop(this,e.AdditionalObjects.OfType<CoreWebView2File>().Take(80).Select(f=>f.Path).ToArray());
+     return;
+    }
     if(payload!=null&&Recv!=null)Recv(this,payload);
    }catch(Exception ex){Store.Log("WebMessage "+ex.Message);}
   };

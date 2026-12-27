@@ -16,9 +16,9 @@ using System.Reflection;
 [assembly:AssemblyCompany("MistLake Desktop")]
 [assembly:AssemblyProduct("雾湖桌面")]
 [assembly:AssemblyDescription("双屏壁纸与桌面组件")]
-[assembly:AssemblyVersion("1.1.1.0")]
+[assembly:AssemblyVersion("1.2.0.0")]
 namespace MistLake {
-internal class Controller : ApplicationContext {
+internal partial class Controller : ApplicationContext {
  Options settings;
  Commands command;
  System.Windows.Forms.Timer pulse=new System.Windows.Forms.Timer();
@@ -44,15 +44,15 @@ internal class Controller : ApplicationContext {
  internal static string[] operations={"show","toggle","next","prev","report","capture","exit","restore","first","start","launcher","settings","library","test-cycle","rebuild"};
  public Controller(string[] args){
   testing=args.Contains("--test");autoEnroll=args.Contains("--apply");layered=args.Contains("--layer");
-  Store.Log("Launch 1.1.1 "+(testing?"validation":autoEnroll?"apply":"run"));
+  Store.Log("Launch 1.2.0 "+(testing?"validation":autoEnroll?"apply":"run"));
   if(!testing)Lyrics.Restore();
   settings=testing?new Options():Store.Read<Options>("settings.json",new Options());
   if(testing&&args.Contains("--minute"))settings.minutes=1;
   settings.Normalize();
-  if(settings.minutes>0&&settings.next<=Store.Now)settings.Advance(DateTime.Now.Hour);
+  if(settings.minutes>0&&settings.next<=Store.Now&&settings.hold<=Store.Now)settings.Advance(DateTime.Now.Hour);
   ui=testing?new Dictionary<string,object>():Store.Read("layout.json",new Dictionary<string,object>());
   catalog=new Catalog();
-  command=new Commands();command.Toggle=()=>{if(finished)Toggle();};
+  command=new Commands();InitExtras();command.Toggle=()=>{if(finished)Toggle();};
   foreach(string op in operations)ipc.Add(op,new EventWaitHandle(false,EventResetMode.AutoReset,Program.prefix+op));
   menu=new ContextMenuStrip();menu.Font=new Font("Microsoft YaHei UI",10);
   menu.Opening+=(s,e)=>{FillMenu();};FillMenu();
@@ -132,8 +132,11 @@ internal class Controller : ApplicationContext {
   menu.Items.Clear();
   Add(native?"显示雾湖桌面":"切到原桌面"+(command.registered?"    Ctrl+Alt+F11":""),()=>Toggle());
   Add("上一组壁纸",()=>Step(-1));Add("下一组壁纸",()=>Step(1));
-  var times=new ToolStripMenuItem("轮换间隔");foreach(int m in Options.Minutes){int v=m;var it=new ToolStripMenuItem(m==0?"暂停":m>=60?(m/60)+" 小时":m+" 分钟");it.Checked=m==settings.minutes;it.Click+=(s,e)=>{settings.minutes=v;settings.Schedule();SaveSettings();};times.DropDownItems.Add(it);}menu.Items.Add(times);
+  var times=new ToolStripMenuItem("轮换间隔");foreach(int m in Options.Minutes){int v=m;var it=new ToolStripMenuItem(m==0?"暂停":m>=60?(m/60)+" 小时":m+" 分钟");it.Checked=m==settings.minutes;it.Click+=(s,e)=>{settings.minutes=v;settings.hold=0;settings.Schedule();SaveSettings();};times.DropDownItems.Add(it);}menu.Items.Add(times);
   menu.Items.Add(new ToolStripSeparator());
+  Add("快捷搜索"+(command.quick?"    Ctrl+Alt+"+extras.hotkey:""),()=>Quick(null));
+  Add("文件暂存区",()=>ShowShelf(null,null));
+  Add("窗口工作区",()=>Workspace(null));
   Add("打开桌面文件夹",()=>Native.DesktopFolder());
   Add("打开 4K 壁纸文件夹",()=>Native.Explorer("\""+Store.FileIn("web","hd")+"\""));
   Add("登录时启动",()=>{Native.AutoStart=!Native.AutoStart;SaveSettings();},Native.AutoStart);
@@ -164,18 +167,18 @@ internal class Controller : ApplicationContext {
  void Step(int n){settings.Step(n);SaveSettings();}
  void Toggle(){
   if(!finished||exiting)return;
-  native=!native;foreach(var s in screens)s.Visible(!native);
+  ClosePreview();native=!native;foreach(var s in screens)s.Visible(!native);
   checkEnergy=true;RefreshLineTimer();
   if(native)lyrics.Reset();
   ApplyTaskbar();Store.Log(native?"Original desktop shown":"MistLake resumed");
   if(native&&!testing){tray.ShowBalloonTip(2200,"已切到原桌面","双击水墨山形托盘图标"+(command.registered?"或按 Ctrl+Alt+F11":"")+"可切回雾湖桌面。",ToolTipIcon.Info);}
  }
  async void UpdateWeather(){
-  bool success=await weather.Refresh();
+  var w=weather;bool success=await w.Refresh();if(w!=weather)return;
   if(!exiting&&settings.weather)Broadcast("weather",new{value=weather.cached,offline=!success});
  }
  object Details(Surface s){
-  return new{role=s.role,monitor=s.monitor.DeviceName,primary=s.monitor.Primary,settings=settings.Snapshot(),data=ui,index=catalog.Snapshot(),weather=settings.weather?weather.cached:null,media=audio.state,shortcut=command.registered,testing};
+  return new{role=s.role,device=s.device,tools=ToolState(),monitor=s.monitor.DeviceName,primary=s.monitor.Primary,settings=settings.Snapshot(),data=ui,index=catalog.Snapshot(),weather=settings.weather?weather.cached:null,media=audio.state,shortcut=command.registered,testing};
  }
  async void Receive(Surface s,Dictionary<string,object> msg){
   if(exiting||s.stopped)return;
@@ -191,15 +194,16 @@ internal class Controller : ApplicationContext {
     RefreshLineTimer();return;
    }
    if(!s.ready||!finished)return;
+   if(!testing&&await Extra(s,op,k,arg,n,msg))return;
    if(op=="save"){
-    if(!new[]{"workspace","dock","tasks","timer","pos-main","pos-side","tab","visual","zen","sidepins","clock"}.Contains(k)||!msg.ContainsKey("value"))return;
+    if((!IsViewSetting(s,k)&&!new[]{"workspace","dock","tasks","timer","pos-main","pos-side","tab","visual","zen","sidepins","clock"}.Contains(k))||!msg.ContainsKey("value"))return;
     ui[k]=msg["value"];if(!testing)Store.Save("layout.json",ui);
     Broadcast("pref",new {key=k,value=ui[k]},s);return;
    }
    if(op=="wall"){
     if(k=="step")Step(n<0?-1:1);
     else if(k=="go"){settings.Go(n);SaveSettings();}
-    else if(k=="minutes"&&Options.Minutes.Contains(n)){settings.minutes=n;settings.Schedule();SaveSettings();}
+    else if(k=="minutes"&&Options.Minutes.Contains(n)){settings.minutes=n;settings.hold=0;settings.Schedule();SaveSettings();}
     else if(k=="group"&&new[]{"all","mist","light","fav"}.Contains(arg)){
      if(arg=="fav"&&settings.favorites.Count==0){s.Send("notice","先点心形标记收藏壁纸");return;}
      settings.group=arg;settings.Normalize();settings.Schedule();SaveSettings();
@@ -219,14 +223,14 @@ internal class Controller : ApplicationContext {
     else if(k=="motion")settings.transitions=yes;
     else if(k=="weather"){
      if(yes&&!LocalProfile.HasPlace){
-      s.Send("notice","请先在本机配置天气城市，再启动桌面");s.Send("config",settings.Snapshot());return;
+      s.Send("notice","请在「桌面工具 → 天气与通勤」选择城市");s.Send("config",settings.Snapshot());return;
      }
      settings.weather=yes;weather.next=0;if(!yes)Broadcast("weather",new{value=(object)null,offline=false});}
     else if(k=="autorun"&&!testing)Native.AutoStart=yes;
     else if(k=="bar"&&!testing){settings.taskbar=yes;ApplyTaskbar();}
     SaveSettings();return;
    }
-   if(op=="weather"){if(!LocalProfile.HasPlace)s.Send("notice","请先在本机配置天气城市");else if(settings.weather)weather.next=0;return;}
+   if(op=="weather"){if(!LocalProfile.HasPlace)s.Send("notice","请在「桌面工具 → 天气与通勤」选择城市");else if(settings.weather)weather.next=0;return;}
    if(op=="sync"){catalog.Scan();Broadcast("catalog",catalog.Snapshot());return;}
    if(op=="native"){Toggle();return;}
    if(testing){s.Send("notice","测试模式");return;}
@@ -250,6 +254,7 @@ internal class Controller : ApplicationContext {
   }catch(Exception e){Store.Log("Action "+op+" "+e.GetType().Name);s.Send("notice","没有完成操作，请检查应用或文件是否仍然可用");}
  }
  void Clear(){
+  queries.Clear();cities.Clear();ClosePreview();
   var old=screens.ToArray();screens.Clear();
   foreach(var win in old)win.Dispose();
  }
@@ -267,7 +272,7 @@ internal class Controller : ApplicationContext {
    int i=0;
    foreach(var monitor in list){
     IntPtr parent=layered?Native.GetParent(shell):shell;
-    var s=new Surface(monitor,++i,parent);s.Recv=Receive;screens.Add(s);
+    var s=new Surface(monitor,++i,parent,extras.Role(monitor));s.Drop=ShowShelf;s.Recv=Receive;screens.Add(s);
     await s.Build(env,layered);
     if(exiting)return;
    }
@@ -286,7 +291,7 @@ internal class Controller : ApplicationContext {
     if(!testing&&autoEnroll)Native.AutoStart=true;
     first=false;
    }
-   ApplyTaskbar();SaveSettings();Broadcast("catalog",catalog.Snapshot());Broadcast("media",audio.state);
+   ApplyTaskbar();SaveSettings();Broadcast("tools",ToolState());Broadcast("catalog",catalog.Snapshot());Broadcast("media",audio.state);
    checkEnergy=true;Energy(Store.Now);
    if(!native&&!testing&&!allCovered)PollMedia();
    if(settings.weather&&weather.cached!=null)Broadcast("weather",new {value=weather.cached,offline=false});
@@ -350,7 +355,8 @@ internal class Controller : ApplicationContext {
    Energy(now);
    foreach(var screen in screens)screen.windows.Expire(now);
    if(sessionLocked||suspended)return;
-   if(settings.minutes>0&&now>=settings.next){settings.Advance(DateTime.Now.Hour);SaveSettings();Store.Log("Rotated -> "+settings.current);}
+   if(!testing)Reminders(now);
+   if(settings.minutes>0&&now>=settings.next&&now>=settings.hold){settings.Advance(DateTime.Now.Hour);SaveSettings();Store.Log("Rotated -> "+settings.current);}
    if(settings.weather&&LocalProfile.HasPlace&&now>=weather.next&&!weather.busy){UpdateWeather();}
    if(!native&&!allCovered)PollMedia();
    if(now>=checkAt){
@@ -378,7 +384,7 @@ internal class Controller : ApplicationContext {
   lineTimer.Stop();lineTimer.Dispose();if(!testing)lyrics.Dispose();
   try{if(!testing){Native.RestoreBar();if(restore)Native.AutoStart=false;}}catch(Exception e){Store.Log("Restore "+e.Message);}
   try{tray.Visible=false;tray.Dispose();menu.Dispose();}catch{}
-  try{Clear();catalog.Dispose();command.Dispose();}catch{}
+  try{CloseExtras();Clear();catalog.Dispose();command.Dispose();}catch{}
   foreach(var entry in ipc.Values)entry.Dispose();
   Store.Log("Exit restore="+restore);
   Application.ExitThread();

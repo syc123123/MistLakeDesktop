@@ -28,34 +28,38 @@ function fit(){
 function remember(key,value){store[key]=value;send('save',key,value)}
 function saveTasks(){remember('tasks',toDos)}
 function storeDock(){remember('dock',pinned.slice())}
-function saveTimer(){remember('timer',{focusLength,focusEnd,remaining})}
+function saveTimer(){remember('timer',{focusLength,focusEnd,remaining,focusTask})}
 function savePosition(){
  const coords={};
  $$('.movable',screenEl).forEach(el=>{if(el.style.left)coords[el.id]=[el.offsetLeft,el.offsetTop]});
- remember('pos-'+view,coords)
+ remember(positionKey(),coords)
 }
 function saveVisual(){remember('visual',{hideDock:main.classList.contains('hidedock'),hideClock:main.classList.contains('noclock'),hideShelf:main.classList.contains('noshelf'),opacity:Math.round(100*parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--panel')))})}
 function given(key,val){
  store[key]=val;
+ if(key===deskKey()){optionsHere=val||{};restorePins();applyDock();renderDocks()}
+ if(key==='commute')renderWeather();
+ if(key==="countdown")taskHead();
+ if(key==="lyricSize")applySongSize();
  if(key==='tasks'){toDos=val||{};drawCalendar();drawTasks()}
- if(key==='timer'&&val){focusLength=val.focusLength||25;remaining=Number.isFinite(val.remaining)?val.remaining:1500;focusEnd=val.focusEnd||0;updateFocus();drawTimer();drawAudio()}
+ if(key==='timer'&&val){focusTask=val.focusTask||'';focusLength=val.focusLength||25;remaining=Number.isFinite(val.remaining)?val.remaining:1500;focusEnd=val.focusEnd||0;updateFocus();drawTimer();drawAudio()}
  if(key==='tab'&&shelves[val]){tab=val;makeShelf()}
- if(key==='dock'&&Array.isArray(val)){pinned=val.filter(a=>realApps.includes(a)).slice(0,14);renderDocks()}
+ if(key==='dock'&&Array.isArray(val)&&!Array.isArray(optionsHere.main)){pinned=val.filter(a=>realApps.includes(a)).slice(0,14);renderDocks()}
  if(key==='visual'&&val){
   main.classList.toggle('hidedock',!!val.hideDock);main.classList.toggle('noclock',!!val.hideClock);main.classList.toggle('noshelf',!!val.hideShelf);
   document.documentElement.style.setProperty('--panel',String(clamp(+val.opacity||32,10,80)/100));
  }
- if(key==='pos-'+view&&val){
+ if((key===positionKey()||key==='pos-'+view&&!store[positionKey()])&&val){
   $$('.movable',screenEl).forEach(el=>{
    el.removeAttribute('style');const p=val[el.id];if(!p)return;
    Object.assign(el.style,{left:clamp(+p[0],14,screenEl.offsetWidth-el.offsetWidth-14)+'px',top:clamp(+p[1],15,screenEl.offsetHeight-el.offsetHeight-146)+'px',bottom:'auto',right:'auto'});
   });
  }
- if(key==='pos-main')positionShelf();
+ if(view==='main'&&(key==='pos-main'||key===positionKey()))positionShelf();
  if(key==='zen'&&zen!==!!val)toggleZen();
 }
 function setCatalog(v){
- makeCatalog(v);
+ phonetic=v.phonetic||{};makeCatalog(v);restorePins();
  if(!drag?.started){makeShelf();renderDocks()}
  else{const delayed=()=>{if(!drag?.started){makeShelf();renderDocks()}else setTimeout(delayed,500)};setTimeout(delayed,500)}
  if(panel==='launch')launchResults();
@@ -72,6 +76,7 @@ const groups={all:'全部',mist:'雾湖',light:'晨光',fav:'收藏'};
 function pool(){return config.ids.filter(id=>config.group==='all'||(config.group==='mist'&&id<10)||(config.group==='light'&&id>10)||(config.group==='fav'&&config.favorites.includes(id)))}
 function timerLabel(){return config.minutes?'每 '+labelTime(config.minutes)+'轮换':'已暂停轮换'}
 async function changeWall(id){
+ if(screenReady&&(!screenOn||resting))return;
  if(appliedWall===id&&loadingId===0)return;
  if(loadingId===id)return;
  const token=++wallToken;loadingId=id;
@@ -144,7 +149,7 @@ function mediaControls(){
 }
 function idleControls(){
  const fav=config.favorites.includes(config.current);
- return `<div class="playcontrols idlecontrols"><button title="${fav?'取消收藏':'收藏当前壁纸'}" data-favorite="${config.current}" class="favorite ${fav?'liked':''}">${g(fav?'liked':'heart')}</button><button data-action="wallprev" title="上一组壁纸">${g('back')}</button><button class="playbtn" data-action="wallpause" title="${config.minutes?'暂停壁纸轮换':'继续壁纸轮换'}">${g(config.minutes?'pause':'play')}</button><button data-action="wallnext" title="下一组壁纸">${g('forward')}</button><button data-action="choosemusic" title="打开音乐播放器">${g('music')}</button></div>`;
+ return `<div class="playcontrols idlecontrols"><button title="收藏当前壁纸" data-favorite="${config.current}" class="favorite ${fav?'liked':''}">${g(fav?'liked':'heart')}</button><button data-action="wallnext">换一组</button><button data-action="wallpause">${config.minutes?'暂停轮换':'继续轮换'}</button><button data-action="choosemusic">打开音乐</button></div>`;
 }
 function refreshMedia(v){
  const changed=!artwork!==!v||(artwork&&v&&['engine','title','artist','cover','playing','total','known','canPlay','canNext','canPrev','canSeek'].some(k=>artwork[k]!==v[k]));
@@ -156,7 +161,7 @@ function drawAudio(){
  if(!config)return;
  const a=artwork,c=config.current;
  const name=esc(a?a.title:titleFor(c));
- const sub=esc(a?(a.artist||'系统媒体'):('双屏壁纸 · '+timerLabel()));
+ const sub=esc(a?(a.artist||'系统媒体'):(tools.cloud?'网易云未连接 · 当前为壁纸':'双屏壁纸 · '+timerLabel()));
  const art=a?mediaArt():cover(c);
  const controls=a?mediaControls():idleControls();
  const badge=a?wave():g('photo',23);
@@ -193,12 +198,13 @@ function renderWeather(){
  try{lunar=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{month:'long',day:'numeric'}).format(new Date())}catch{}
  b.innerHTML=c?`${wIcon(c.weather_code,c.is_day,26)}<strong>${Math.round(c.temperature_2m)}°</strong><span>${esc(config.city||"天气")} · ${wName(c.weather_code)}</span>`:`${g('calendar',20)}<span>${esc(lunar||weatherLabel())}</span>`;
  b.title=c?weatherLabel()+' · '+c.time.slice(-5)+(offlineWeather?' · 缓存':''):'查看天气';
- if(panel==='weather')weatherPanel();
+ renderRain();if(panel==='weather')weatherPanel();
 }
 function weatherPanel(){
+ if(!config.city){citySetup();return}
  const c=recentWeather();
  if(!c){
-  const box=popup(main,'weather','weatherpop',`<h3>${esc(weatherLabel())}</h3><p style="margin:22px 0">${!config.city?'请在本机 data/preferences.json 中配置城市，再启动桌面。':config.weather?'暂时没有可用的天气数据。':'天气更新已关闭。'}</p><button class="secondary" data-action="weatherreload">${config.weather?'重新获取':'开启天气更新'}</button>`,false);
+  const box=popup(main,'weather','weatherpop',`<h3>${esc(weatherLabel())}</h3><p style="margin:22px 0">${config.weather?'暂时没有可用的天气数据。':'天气更新已关闭。'}</p><button class="secondary" data-action="weatherreload">${config.weather?'重新获取':'开启天气更新'}</button>`,false);
   anchorClock(box);return
  }
  const d=currentWeather.daily,h=currentWeather.hourly;
@@ -223,12 +229,13 @@ function refreshConfig(next){
  if(panel==='settings')refreshSettings();
 }
 function startup(state){
+ deviceId=state.device||view;tools=state.tools||{};optionsHere=state.data?.[deskKey()]||{};
  isPrimary=!!state.primary;shortcut=state.shortcut;hasNative=true;config=state.settings;store=state.data||{};
  document.body.classList.toggle('withbar',!config.taskbar);
  if(config.minutes)lastMinutes=config.minutes;
  artwork=state.media||null;
  currentWeather=state.weather||null;
- fit();drawTime();setCatalog(state.index);drawTimer();drawAudio();drawCalendar();drawTasks();
+ fit();drawTime();setCatalog(state.index);applyDock();applySongSize();drawTimer();drawAudio();drawCalendar();drawTasks();
  for(let [k,v] of Object.entries(store))given(k,v);
  scenerySettings();
  renderWeather();changeWall(config.current);
@@ -241,6 +248,6 @@ function deskReport(){
  const line=$('.liveLine img',screenEl);
  const words={live:!!lyricSource,loaded:!!line&&line.complete&&line.naturalWidth>0,width:line?.naturalWidth||0,height:line?.naturalHeight||0};
  const dockInfo={raised:systemBarRaised,inert:dockWrap.inert,opacity:parseFloat(getComputedStyle(dockWrap).opacity),reserved:document.body.classList.contains('withbar')};
- return {view,air:ambientReport(),ready:screenReady,appliedWall,theme:config?.group,minutes:config?.minutes,physical:[Math.round(innerWidth*devicePixelRatio),Math.round(innerHeight*devicePixelRatio)],source:i?[i.naturalWidth,i.naturalHeight]:null,apps:realApps.length,files:localFiles.length,dock:pinned.length,dockInfo,weather:!!recentWeather(),player:!!artwork,mediaEngine:artwork?.engine||'',words,hasTitle:!!artwork?.title,hasArtist:!!artwork?.artist,playing:!!artwork?.playing,clock:!!clockText,clockText,clockVisible,broken:$$('img[src]',screenEl).filter(i=>i.complete&&!i.naturalWidth).length,panel,zen}
+ return {view,toolsReady:!!tools.hotkey,quick:!!tools.available,icons:Object.keys(icons).length,air:ambientReport(),ready:screenReady,appliedWall,theme:config?.group,minutes:config?.minutes,physical:[Math.round(innerWidth*devicePixelRatio),Math.round(innerHeight*devicePixelRatio)],source:i?[i.naturalWidth,i.naturalHeight]:null,apps:realApps.length,files:localFiles.length,dock:view==='side'?sidePins.length:pinned.length,dockInfo,weather:!!recentWeather(),player:!!artwork,mediaEngine:artwork?.engine||'',words,hasTitle:!!artwork?.title,hasArtist:!!artwork?.artist,playing:!!artwork?.playing,clock:!!clockText,clockText,clockVisible,broken:$$('img[src]',screenEl).filter(i=>i.complete&&!i.naturalWidth).length,panel,zen}
 }
 window.deskReport=deskReport;

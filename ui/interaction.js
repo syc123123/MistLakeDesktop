@@ -15,7 +15,7 @@ function renderLibrary(){
   const selected=config.current===id,liked=config.favorites.includes(id),title=esc(titleFor(id));
   return `<div class="wallCard"><button data-wall="${id}" aria-pressed="${selected}" title="切换到${title}"><span class="wallPair"><img src="${wallPath(id,'main',true)}" alt=""><img src="${wallPath(id,'side',true)}" alt=""></span><span class="wallName">${selected?g('check',17):''}${title}</span></button><button class="libHeart ${liked?'liked':''}" data-favorite="${id}" aria-pressed="${liked}" aria-label="${liked?'取消收藏':'收藏'}${title}">${g(liked?'liked':'heart',20)}</button></div>`
  }).join('');
- el.innerHTML=closeButton()+head+`<div class="libBar"><nav>${tabs}</nav><label>轮换间隔<select aria-label="轮换间隔" data-interval>${options}</select></label></div><div class="wallGrid">${cards}</div><div class="libFooter"><span>${ids.length} 组　·　横竖屏同步　·　4K</span><button data-folder="walls">${g('folder',18)} 壁纸文件夹</button></div>`;
+ el.innerHTML=closeButton()+head+`<div class="libBar"><nav>${tabs}</nav><label>轮换间隔<select aria-label="轮换间隔" data-interval>${options}</select></label></div><div class="wallGrid">${cards}</div><div class="libFooter"><span>${ids.length} 组　·　横竖屏同步　·　4K</span><button data-x="schedule">时间表</button><button data-folder="walls">${g('folder',18)} 壁纸文件夹</button></div>`;
  el.scrollTop=sy;
 }
 const switchValues=()=>[
@@ -36,30 +36,13 @@ function refreshSettings(){
 function settingsPanel(){
  const val=Math.round(Number(getComputedStyle(document.documentElement).getPropertyValue('--panel'))*100);
  const switches=switchValues().map(([key,label,icon,checked])=>`<button class="checkline" role="switch" title="${esc(settingTip(key,label))}" data-toggle="${key}" aria-checked="${checked}">${g(icon,20)}${label}<i></i></button>`).join('');
- popup(screenEl,'settings','settings',`<h3>控制中心</h3><button data-action="library" class="settingsWall">${cover(config.current)}<span>${esc(titleFor(config.current))}<small>${toneCaption()}</small></span>${g('next',22)}</button>${switches}<label>玻璃底色浓度<span>${val}%</span><input type="range" data-range="glass" aria-label="玻璃底色浓度" min="10" max="80" value="${val}"></label><div class="settingsRow"><button class="secondary" data-action="resetlayout">还原组件位置</button><button class="secondary" data-folder="home">安装目录</button></div><button data-action="native" class="nativeBtn">切回原桌面 <small>${shortcut?'Ctrl + Alt + F11':'双击托盘图标返回'}</small> ${g('next',18)}</button>`,false);
-}
-function fileStack(){
- const items=localFiles.map((x,i)=>{
-  const kind=x.kind==='folder'?'文件夹':x.kind==='.docx'?'文档.docx':x.kind==='.html'?'网页.html':'';
-  return `<div class="localRow"><button data-file="${i}" title="${esc(x.name)}">${kind?imageIcon(kind):g('folder',33)}<span>${esc(x.name)}</span></button><button data-locate="${i}" title="在资源管理器中显示">${g('folder',20)}</button></div>`
- }).join('');
- const box=popup(screenEl,'files','filepop',`<h3>桌面文件　<small>${localFiles.length} 项</small></h3><div class="filesIn">${items||'<p>这里还没有文件</p>'}</div><button data-folder="desk" class="openDesk">${g('folder',19)} 打开桌面文件夹</button>`,false);
- const anchor=$('#dock [data-action="stack"]').getBoundingClientRect();
- const x=(anchor.left+anchor.width*.5-main.getBoundingClientRect().left)/scale;
- box.style.right=view==='side'?'50px':Math.max(28,main.offsetWidth-x-box.offsetWidth*.5)+'px';
+ popup(screenEl,'settings','settings',`<h3>控制中心</h3><button class="toolsEntry" data-x="hub">桌面工具　·　Dock、音乐、天气与更多　›</button><button data-action="library" class="settingsWall">${cover(config.current)}<span>${esc(titleFor(config.current))}<small>${toneCaption()}</small></span>${g('next',22)}</button>${switches}<label>玻璃底色浓度<span>${val}%</span><input type="range" data-range="glass" aria-label="玻璃底色浓度" min="10" max="80" value="${val}"></label><div class="settingsRow"><button class="secondary" data-x="dock">本屏布局</button><button class="secondary" data-folder="home">安装目录</button></div><button data-action="native" class="nativeBtn">切回原桌面 <small>${shortcut?'Ctrl + Alt + F11':'双击托盘图标返回'}</small> ${g('next',18)}</button>`,false);
 }
 function chooseMusic(){
  const list=['网易云音乐','汽水音乐','QQ音乐','酷狗音乐','Spotify'].filter(k=>realApps.includes(k));
  popup(screenEl,'music','musicApps',`<h3>打开音乐应用</h3><div>${list.map(k=>appbutton(k)).join('')}<button data-action="launch" class="appbtn">${imageIcon('启动台')}<span>其他应用</span></button></div><p>网易云音乐播放时，点「词」开关同步歌词。其他播放器可通过 Windows 媒体控制接入。</p>`);
 }
 function openItem(k,fresh=false){closePanels();send('open',k,fresh?'new':'')}
-function flipPin(k){
- if(!realApps.includes(k))return;
- if(pinned.includes(k)){pinned=pinned.filter(v=>v!==k);notice('已从主屏 Dock 移除 '+nice(k))}
- else if(pinned.length<14){pinned.push(k);notice('已固定到主屏 Dock')}
- else{notice('主屏 Dock 最多固定 14 个应用');return}
- renderDocks();storeDock();
-}
 function context(e){
  if(!config||e.target.closest('input,select,textarea'))return;
  e.preventDefault();
@@ -70,9 +53,9 @@ function context(e){
  let html;
  if(app){
   html=`<div class="ctxName">${imageIcon(app)}<b>${esc(nice(app))}</b></div><button data-app="${esc(app)}">${g('next',18)}打开</button>`;
-  if(realApps.includes(app))html+=`<button data-fresh="${esc(app)}">${g('plus',18)}再次启动</button><button data-fix="${esc(app)}">${g('pin',18)}${pinned.includes(app)?'从主屏 Dock 移除':'固定到主屏 Dock'}</button>`;
+  if(realApps.includes(app))html+=`<button data-fresh="${esc(app)}">${g('plus',18)}再次启动</button><button data-fix="${esc(app)}">${g('pin',18)}${(view==='side'?sidePins:pinned).includes(app)?'从本屏 Dock 移除':'固定到本屏 Dock'}</button>`;
  }else{
-  html=`<button data-action="launch">${g('grid',18)}启动台 <small>/</small></button><button data-action="stack">${g('folder',18)}桌面文件</button><hr><button data-action="library">${g('photo',18)}壁纸与轮换</button><button data-action="wallnext">${g('skip',18)}下一组壁纸</button><button data-action="settings">${g('switch',18)}控制中心</button><hr><button data-action="native">${g('monitor',18)}原桌面 <small>${shortcut?'Ctrl+Alt+F11':''}</small></button>`;
+  html=`<button data-x="hub">${g("switch",18)}桌面工具</button><button data-tool="quick">${g("search",18)}快捷搜索<small>${tools.available?"Ctrl+Alt+"+esc(tools.hotkey):""}</small></button><button data-tool="shelf">${g("folder",18)}文件暂存</button><button data-tool="undo">${g("undo",18)}撤回窗口移动</button><hr><button data-action="launch">${g('grid',18)}启动台 <small>/</small></button><button data-action="stack">${g('folder',18)}桌面文件</button><hr><button data-action="library">${g('photo',18)}壁纸与轮换</button><button data-action="wallnext">${g('skip',18)}下一组壁纸</button><button data-action="settings">${g('switch',18)}控制中心</button><hr><button data-action="native">${g('monitor',18)}原桌面 <small>${shortcut?'Ctrl+Alt+F11':''}</small></button>`;
  }
  const box=popup(screenEl,'context','ctx',html,false,true);
  box.style.left=clamp((e.clientX-s.left)/scale,12,screenEl.offsetWidth-box.offsetWidth-14)+'px';
@@ -109,7 +92,7 @@ function runAction(name){
    searchValue='';$('.launchSearch input').value='';launchResults();$('.launchSearch input').focus();break;
  case 'resetlayout':resetWidgets();remember('pos-main',{});remember('pos-side',{});positionShelf();closePanels();notice('主屏与竖屏组件已归位');break;
  case 'focusPanel':timerPanel(screenEl);break;
- case 'timerreset':focusEnd=0;remaining=60*focusLength;drawTimer();timerPanel(screenEl);drawAudio();saveTimer();break;
+ case 'timerreset':focusTask='';focusEnd=0;remaining=60*focusLength;drawTimer();timerPanel(screenEl);drawAudio();saveTimer();break;
  case 'timerplay':
    if(focusEnd){updateFocus();focusEnd=0}
    else{if(!remaining)remaining=60*focusLength;focusEnd=Date.now()+remaining*1000}
@@ -127,11 +110,12 @@ display.addEventListener('click',e=>{
  if(expanded&&!e.target.closest('#isle'))closePanels();
  if(!btn||btn.disabled)return;
  const d=btn.dataset;
+ if(extraClick(btn,d))return;
  if(d.action){runAction(d.action);return}
  if(d.weekday){showAgenda(d.weekday);return}
  if(d.shelf){tab=d.shelf;makeShelf();shelfOpen(true);remember('tab',tab);const sg=$('#shelfgrid');sg.classList.add('overlayIn');setTimeout(()=>sg.classList.remove('overlayIn'),300);return}
  if(d.windowSlot!==undefined){activateChoice(d.windowSlot);return}
- if(d.app&&btn.classList.contains('dockitem')&&!e.shiftKey&&d.app!=='回收站'){askWindows(d.app,btn);return}
+ if(d.app&&!e.shiftKey&&d.app!=='回收站'){askWindows(d.app,btn);return}
  if(d.app||d.fresh){openItem(d.app||d.fresh,!!d.fresh||e.shiftKey);return}
  if(d.fix){closePanels();flipPin(d.fix);return}
  if(d.media){
@@ -151,14 +135,15 @@ display.addEventListener('click',e=>{
   const list=$('.todoList'),last=list.scrollTop,tasks=toDos[dayKey(chosen)];
   if(!tasks)return;
   if(d.task!==undefined)tasks[+d.task].done=!tasks[+d.task].done;
-  else tasks.splice(+d.remove,1);
+  else removeOne(+d.remove);
   drawTasks();drawCalendar();saveTasks();$('.todoList').scrollTop=last;return;
  }
  if(d.length){
-  focusEnd=0;focusLength=Number(d.length);remaining=focusLength*60;timerPanel(screenEl);drawTimer();drawAudio();saveTimer();return
+  changeDuration(+d.length);return
  }
  if(d.toggle){
   const k=d.toggle;
+  if(k==='weather'&&!config.city){citySetup();return}
   if(k==='focus')switchZen();
   else if(['shelf','clock','dock'].includes(k)){
    if(zen&&k!=='dock')switchZen();
@@ -200,7 +185,10 @@ document.addEventListener('keydown',e=>{
  }
  if(e.target.matches('input,select,textarea')){
   if(key==='enter'&&panel==='task'){e.preventDefault();saveTask()}
-  if(key==='enter'&&panel==='launch'&&matches().length){e.preventDefault();openItem(matches()[0],e.shiftKey)}
+  if(key==='enter'&&panel==='launch'){e.preventDefault();
+   const first=$('.launchResults [data-app],.launchResults [data-file]');
+   if(first?.dataset.app&&e.shiftKey)openItem(first.dataset.app,true);else first?.click()
+  }
   return
  }
  if(e.repeat)return;
@@ -216,7 +204,8 @@ function handleNative(message){
  case 'taskbar':renderTaskbar(data);break;
  case 'config':refreshConfig(data);break;
  case 'pref':given(data.key,data.value);if(panel==='settings')refreshSettings();break;
- case 'catalog':setCatalog(data);if(panel==='files')fileStack();break;
+ case 'catalog':setCatalog(data);if(panel==='files')fileStack(true);break;
+ case 'cities':case 'tools':case 'moved':extraMessage(type,data);break;
  case 'running':updateRunning(data);break;
  case 'weather':currentWeather=data.value;offlineWeather=data.offline;renderWeather();break;
  case 'media':refreshMedia(data);break;
@@ -224,7 +213,7 @@ function handleNative(message){
  case 'notice':notice(String(data));break;
  case 'windows':receiveWindows(data);break;
  case 'rest':if(data&&windowChoice)closePanels();setRest(data);break;
- case 'visible':screenOn=data;if(screenOn){fit();drawTime();updateFocus();updateTrack()}else{closePanels();clearMag()}requestLine();break;
+ case 'visible':screenOn=data;if(screenOn){fit();if(config)changeWall(config.current);drawTime();updateFocus();updateTrack()}else{closePanels();clearMag()}requestLine();break;
  case 'action':if(panel===data||(panel==='launch'&&data==='launcher'))closePanels();else runAction(data);break;
  }
 }
