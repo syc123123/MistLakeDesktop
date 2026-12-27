@@ -16,7 +16,7 @@ using System.Reflection;
 [assembly:AssemblyCompany("MistLake Desktop")]
 [assembly:AssemblyProduct("雾湖桌面")]
 [assembly:AssemblyDescription("双屏壁纸与桌面组件")]
-[assembly:AssemblyVersion("1.1.0.0")]
+[assembly:AssemblyVersion("1.1.1.0")]
 namespace MistLake {
 internal class Controller : ApplicationContext {
  Options settings;
@@ -44,7 +44,7 @@ internal class Controller : ApplicationContext {
  internal static string[] operations={"show","toggle","next","prev","report","capture","exit","restore","first","start","launcher","settings","library","test-cycle","rebuild"};
  public Controller(string[] args){
   testing=args.Contains("--test");autoEnroll=args.Contains("--apply");layered=args.Contains("--layer");
-  Store.Log("Launch 1.1.0 "+(testing?"validation":autoEnroll?"apply":"run"));
+  Store.Log("Launch 1.1.1 "+(testing?"validation":autoEnroll?"apply":"run"));
   if(!testing)Lyrics.Restore();
   settings=testing?new Options():Store.Read<Options>("settings.json",new Options());
   if(testing&&args.Contains("--minute"))settings.minutes=1;
@@ -230,6 +230,9 @@ internal class Controller : ApplicationContext {
    if(op=="sync"){catalog.Scan();Broadcast("catalog",catalog.Snapshot());return;}
    if(op=="native"){Toggle();return;}
    if(testing){s.Send("notice","测试模式");return;}
+   if(op=="windows"){await s.windows.Open(s,catalog,k,arg);return;}
+   if(op=="activateWindow"){await s.windows.Select(s,k,n);return;}
+   if(op=="dismissWindows"){s.windows.Dismiss(k);return;}
    if(op=="open")catalog.Open(k,arg=="new");
    else if(op=="file")catalog.OpenFile(k,arg=="locate");
    else if(op=="folder"){
@@ -345,6 +348,7 @@ internal class Controller : ApplicationContext {
    if(building)return;
    if(!finished){if(now>moreThan){moreThan=now+2500;Mount(Native.IconParent());}return;}
    Energy(now);
+   foreach(var screen in screens)screen.windows.Expire(now);
    if(sessionLocked||suspended)return;
    if(settings.minutes>0&&now>=settings.next){settings.Advance(DateTime.Now.Hour);SaveSettings();Store.Log("Rotated -> "+settings.current);}
    if(settings.weather&&LocalProfile.HasPlace&&now>=weather.next&&!weather.busy){UpdateWeather();}

@@ -1,0 +1,33 @@
+.dockitem[aria-busy=true] .icon{animation:pickWait 1s .23s infinite alternate ease-in-out}
+@keyframes pickWait{to{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.dockitem[aria-busy=true] .icon{animation:none}}
+.pop.filepop.windowPicker{display:flex;flex-direction:column;width:466px;padding:23px 20px 16px;overflow:hidden}
+#side .windowPicker{width:512px}
+.pickHead{display:flex;gap:13px;align-items:center;margin:0 52px 16px 6px}
+.pickHead .icon{width:43px;flex-shrink:0}
+.pickHead>div{min-width:0}
+.windowPicker .pickHead h3{margin:0 0 3px;font-size:20px;font-weight:620;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.windowPicker small{color:#d5e1eecf;font-size:14px;white-space:nowrap;font-weight:400;flex:none}
+.pickSearch{display:flex;align-items:center;flex:none;gap:10px;color:#d5e5f6cf;margin:0 4px 11px;border-radius:12px;background:#0213243a;box-shadow:inset 0 0 0 1px #f4faff18;padding:0 13px}
+.pickSearch:focus-within{box-shadow:inset 0 0 0 1px #ffe4c48a}
+.pickSearch input{height:41px;outline:0;color:white;background:transparent;border:0;padding:0;min-width:0;flex:1;font-size:16px}
+.pickSearch input::placeholder{color:#d9e6f3b8}
+.pickScroll{min-height:0;max-height:496px;overscroll-behavior:contain;scroll-padding:5px}
+#side .pickScroll{max-height:810px}
+.pickGroup+.pickGroup{border-top:1px solid #e2f1ff21;margin-top:7px;padding-top:4px}
+.pickCaption{display:flex;gap:8px;align-items:center;margin:6px 12px 7px;color:#dceeffc9;font-size:14px;font-weight:500}
+.pickCaption span,.pickNew small{margin-left:auto;font-weight:400}
+.pickRow{width:100%;min-height:46px;padding:8px 12px;justify-content:flex-start;gap:10px;border-radius:11px;text-align:left;display:flex}
+.pickMark{width:20px;display:grid;place-items:center;flex:none;color:#c9e1f4}
+.pickMark i{width:5px;height:5px;border-radius:50%;background:#e7f3ff78}
+.pickRow b{flex:1;min-width:0;font-size:16.5px;font-weight:440;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickRow[aria-current=page] .pickMark,.pickRow[aria-current=page] small{color:var(--warm)}
+.pickRow[aria-current=page]{background:#ffddb310}
+.pickRow:hover,.pickRow:focus-visible{background:#e8f5ff20}
+.pickRow:focus-visible{outline-offset:-2px;outline-color:#fad2a098}
+.pickRow:active{transform:scale(.987)}
+.pickScroll p{text-align:center;padding:20px 0 28px}
+.pickNew{margin-top:13px;padding:15px 10px 5px;flex:none}
+#side .pickRow{min-height:53px}
+#side .pickRow b{font-size:18px}
+#side .windowPicker small,#side .pickCaption{font-size:15px}

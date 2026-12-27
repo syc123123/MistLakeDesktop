@@ -1,12 +1,13 @@
 let previousPanel='',activeOverlay=null;
 function closePanels(keepIsland=false){
+ releaseChoice(true);
  $$('.scrim').forEach(e=>e.remove());panel='';host=null;activeOverlay=null;
  if(expanded&&!keepIsland){expanded=false;chooseTrack=false;drawAudio()}
 }
 const closeButton=()=>`<button class="popclose" aria-label="关闭面板" data-action="close">${g('close',22)}</button>`;
 function popup(onScreen,key,cls,html,center=true,noClose=false){
  closePanels();host=onScreen;panel=key;
- const layer=document.createElement('div');layer.className='scrim'+(center?' centered':'');layer.setAttribute('role','dialog');layer.setAttribute('aria-label',({calendar:'日历',weather:'天气',settings:'控制中心',files:'桌面文件',timer:'专注计时器',task:'添加待办',music:'音乐应用',library:'壁纸与轮换',context:'桌面菜单'})[key]||'雾湖桌面');
+ const layer=document.createElement('div');layer.className='scrim'+(center?' centered':'');layer.setAttribute('role','dialog');layer.setAttribute('aria-label',({calendar:'日历',weather:'天气',settings:'控制中心',files:'桌面文件',windows:'窗口与标签页',timer:'专注计时器',task:'添加待办',music:'音乐应用',library:'壁纸与轮换',context:'桌面菜单'})[key]||'雾湖桌面');
  layer.innerHTML=`<div class="pop glass ${cls}">${noClose?'':closeButton()}${html}</div>`;
  onScreen.append(layer);activeOverlay=layer;
  return $('.pop',layer);

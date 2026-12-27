@@ -13,6 +13,14 @@ internal class SourceChecks {
  }
  static void Main(string[] args){
   Store.Home=args[1];
+  Check(WindowPicker.Title(null,"Empty")=="Empty","blank window title");
+  Check(WindowPicker.Title("A\u202eB\nC","")=="A B C","control characters");
+  Check(WindowPicker.Title(new String('a',239)+"\ud83d\ude42","").Length==239,"surrogate boundary");
+  Check(WindowPicker.Title(new String('x',255),"").Length==240,"limit title");
+  Check(WindowPicker.Target("sample.url")==null,"ignore Internet shortcuts");
+  Check(WindowPicker.Find("cmd","Example").Count==0,"ignore command wrappers");
+  Check(WindowPicker.Find(null,"Example").Count==0,"ignore missing targets");
+  Check(WindowPicker.Find("explorer","Example").Count==0,"exclude shell links");
   Check(!LocalProfile.HasPlace&&LocalProfile.City=="","offline default");
   Check(!new Options().weather&&!new Location{name="invalid",latitude=91,longitude=0}.Valid(),"reject invalid coordinates");
   Check(new Location{name="sample",latitude=0,longitude=0}.Valid(),"explicit city");

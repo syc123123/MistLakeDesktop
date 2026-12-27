@@ -11,6 +11,8 @@ MistLake Desktop 是一款 Windows 双屏桌面应用，适合一块横屏配一
 
 - 12 组雾湖壁纸，每组含 3840 × 2160 横图与 2160 × 3840 竖图。支持收藏、分组、定时轮换和随场景变化的界面配色。
 - 主屏有时钟、可折叠应用分组、启动台与 Dock。副屏显示时钟、周历、待办、专注计时器和媒体卡片。
+- 单击任一屏的 Dock 应用，按需启动、切到唯一的窗口，或从多窗口列表选择。Chrome 和 Edge 等浏览器公开标签栏时，可以直接选中标签页。浏览器未提供标签信息时按窗口切换。资源管理器按窗口列出。
+- 6 项起可以搜索。用 ↑ ↓ 和回车选中，按 Esc 或点空白处收起。Shift + 单击会再次启动应用。窗口和标签标题只在本机临时显示，不写入偏好或诊断。
 - 支持 Windows 媒体会话和本机网易云音乐。封面、播放进度、歌词及跳转功能取决于播放器提供的数据。没有封面时显示黑胶唱片。
 - 浏览器组件和壁纸均从本机读取。全屏或锁屏时减少无用刷新。
 
@@ -71,7 +73,9 @@ python tools/privacy_check.py --staged
 python tools/privacy_check.py --revision HEAD
 ```
 
-可选浏览器测试需有 Python Playwright 和 Microsoft Edge。构建后运行 `python tests/ui_check.py`。测试使用模拟数据及独立浏览器上下文，不读取当前桌面，也不会控制真实音乐播放。
+可选浏览器测试需有 Python Playwright 和 Microsoft Edge。构建后运行 `python tests/ui_check.py` 和 `python tests/picker_check.py`。测试使用模拟数据及独立浏览器上下文，不读取当前桌面，也不会控制真实音乐播放。
+
+在交互式 Windows 会话中，可选运行 `python build.py --test-windows`。它会在屏幕外创建独立测试窗口，检查多窗口识别、标签切换以及关闭后拒绝旧选择的行为。
 
 ## 素材与依赖
 

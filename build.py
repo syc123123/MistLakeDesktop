@@ -17,8 +17,8 @@ SDK_SHA256 = "ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b"
 SDK_URL = ("https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/"
            f"{SDK_VERSION}/microsoft.web.webview2.{SDK_VERSION}.nupkg")
 DLLS = ("Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll")
-MODULES = ("icons", "desktop", "panels", "drag", "live", "air", "interaction")
-STYLES = ("frame", "main", "side", "panels", "refine", "live", "air")
+MODULES = ("icons", "desktop", "panels", "drag", "live", "air", "picker", "interaction")
+STYLES = ("frame", "main", "side", "panels", "refine", "live", "air", "picker")
 PAIRS = (1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15)
 
 
@@ -60,7 +60,7 @@ def assemble():
                     shutil.copyfile(source, dest)
 
 
-def compile_native(test):
+def compile_native(test, test_windows=False):
     win = Path(os.environ["WINDIR"])
     fw = win / "Microsoft.NET/Framework64/v4.0.30319"
     wm = win / "System32/WinMetadata"
@@ -73,6 +73,8 @@ def compile_native(test):
     refs = [f"/r:{name}.dll" for name in names]
     for name in ("System.Runtime", "System.Runtime.WindowsRuntime", "System.Runtime.InteropServices.WindowsRuntime"):
         refs.append(f"/r:{fw / name}.dll")
+    for name in ("WindowsBase", "UIAutomationTypes", "UIAutomationClient"):
+        refs.append(f"/r:{fw / 'WPF' / name}.dll")
     for name in ("Foundation", "Media", "Storage", "ApplicationModel", "System"):
         refs.append(f"/r:{wm / ('Windows.' + name + '.winmd')}")
     refs.extend(f"/r:{OUT / name}" for name in DLLS)
@@ -89,12 +91,19 @@ def compile_native(test):
             params = ["/target:exe", "/main:SourceChecks", f"/out:{binary}", str(ROOT / "tests/SourceChecks.cs")]
             subprocess.run(common + refs + params + files, cwd=OUT, check=True)
             subprocess.run([str(binary), str(OUT), str(tmp)], cwd=tmp, check=True)
+    if test_windows:
+        with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+            binary = Path(tmp) / "MistLakeWindowTest.exe"
+            params = ["/target:exe", "/main:WindowFixture", f"/out:{binary}", str(ROOT / "tests/WindowFixture.cs")]
+            subprocess.run(common + refs + params + files, cwd=OUT, check=True)
+            subprocess.run([str(binary)], cwd=tmp, check=True, timeout=20)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--webview2", type=Path, help="Pinned WebView2 nupkg for offline builds")
     p.add_argument("--test", action="store_true", help="Run isolated native checks. Never starts the desktop.")
+    p.add_argument("--test-windows", action="store_true", help="Test only synthetic windows in an interactive session")
     args = p.parse_args()
     if os.name != "nt":
         p.error("Build on 64-bit Windows.")
@@ -103,7 +112,7 @@ def main():
     os.environ["TMP"] = os.environ["TEMP"] = str(CACHE)
     restore(args.webview2)
     assemble()
-    compile_native(args.test)
+    compile_native(args.test, args.test_windows)
     print("Built dist/MistLake.exe")
 
 

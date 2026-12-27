@@ -83,7 +83,8 @@ internal class Options {
 internal sealed class Catalog : IDisposable {
  public Dictionary<string,string> links=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
  public Dictionary<string,string> docs=new Dictionary<string,string>(StringComparer.Ordinal);
- Dictionary<string,string> targets=Store.Read("processes.json",new Dictionary<string,string>());
+ readonly Dictionary<string,string> configuredTargets=Store.Read("processes.json",new Dictionary<string,string>());
+ readonly Dictionary<string,string> targets=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
  string[] roots={Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)};
  readonly ShortcutIcons pictures=new ShortcutIcons();
  List<FileSystemWatcher> watchers=new List<FileSystemWatcher>();
@@ -99,7 +100,7 @@ internal sealed class Catalog : IDisposable {
  }
  public void Dispose(){foreach(var w in watchers)w.Dispose();}
  public void Scan(){
-  dirty=false;links.Clear();docs.Clear();
+  dirty=false;links.Clear();docs.Clear();targets.Clear();
   foreach(string d in roots){
    try{foreach(string file in Directory.GetFileSystemEntries(d)){
     try{
@@ -107,7 +108,13 @@ internal sealed class Catalog : IDisposable {
      if((attr&(FileAttributes.Hidden|FileAttributes.System))!=0)continue;
      if((attr&FileAttributes.Directory)==0&&String.Equals(Path.GetExtension(file),".lnk",StringComparison.OrdinalIgnoreCase)){
       string s=Path.GetFileNameWithoutExtension(file);
-      if(!links.ContainsKey(s))links[s]=file;
+      if(!links.ContainsKey(s)){
+       links[s]=file;
+       string resolved;
+       if(configuredTargets==null||!configuredTargets.TryGetValue(s,out resolved)||String.IsNullOrWhiteSpace(resolved))
+        resolved=WindowPicker.Target(file);
+       if(!String.IsNullOrWhiteSpace(resolved))targets[s]=resolved;
+      }
      }else{
       string name=Path.GetFileName(file);
       if(!docs.ContainsKey(name))docs[name]=file;
@@ -118,6 +125,12 @@ internal sealed class Catalog : IDisposable {
  }
  public object Snapshot(){
   return new {apps=links.Keys.ToArray(),pictures=pictures.Get(links),defaults=LocalProfile.Current.launcher,files=docs.Select(pair=>new {name=pair.Key,kind=Directory.Exists(pair.Value)?"folder":Path.GetExtension(pair.Value).ToLowerInvariant()}).ToArray()};
+ }
+ public string ProcessFor(string name){
+  if(name=="文件资源管理器")return "explorer";
+  string process;
+  if(!links.ContainsKey(name)||!targets.TryGetValue(name,out process))return null;
+  return process;
  }
  public Dictionary<string,IntPtr> Apps(){
   var map=Native.ActiveApps();var live=new Dictionary<string,IntPtr>();

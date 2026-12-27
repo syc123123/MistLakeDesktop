@@ -38,7 +38,7 @@ internal sealed class Surface : IDisposable {
  public bool ready,stopped,fault,shown,resting,wantsLine;
  public void Rest(bool value){
   if(resting==value||stopped||!ready)return;
-  resting=value;Send("rest",value);
+  resting=value;if(value)windows.Cancel();Send("rest",value);
   if(!value){raised=null;UpdateBar();}
  }
  public long pulse;
@@ -56,13 +56,14 @@ internal sealed class Surface : IDisposable {
   if(raised==next)return;
   raised=next;Send("taskbar",next);
  }
+ public readonly WindowPicker windows=new WindowPicker();
  public DesktopRoot root;
  public WebView2 web;
  public Action<Surface,Dictionary<string,object>> Recv;
  public bool Alive{get{return !stopped&&!fault&&root!=null&&root.IsHandleCreated&&Native.IsWindow(root.Handle)&&Native.GetParent(root.Handle)==holder;}}
  public Surface(Screen screen,int number,IntPtr target){
   monitor=screen;no=number;holder=target;role=monitor.Bounds.Height>monitor.Bounds.Width?"side":"main";
-  uri="https://mistlake.local/app.html?screen="+role+"&id="+number+"&v=110";
+  uri="https://mistlake.local/app.html?screen="+role+"&id="+number+"&v=111";
  }
  public async Task Build(CoreWebView2Environment env,bool layered){
   var bounds=monitor.Bounds;
@@ -106,7 +107,7 @@ internal sealed class Surface : IDisposable {
   if(!Native.SetWindowPos(root.Handle,IntPtr.Zero,at.X,at.Y,r.Width,r.Height,(uint)(yes?0x0050:0x0090))){
    throw new Exception("desktop window placement "+Marshal.GetLastWin32Error());
   }
-  shown=yes;
+  shown=yes;if(!yes)windows.Cancel();
   raised=null;
   if(yes){
    web.Invalidate();
@@ -115,7 +116,7 @@ internal sealed class Surface : IDisposable {
   Send("visible",yes);
  }
  public async Task Capture(string tag){
-  if(!Alive||!ready)return;
+  if(!Alive||!ready||windows.Pending)return;
   string path=Store.FileIn("work","qa",tag+"-"+role+"-"+no+".png");
   using(var f=File.Create(path))await web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
  }
@@ -124,7 +125,7 @@ internal sealed class Surface : IDisposable {
   return await web.CoreWebView2.ExecuteScriptAsync("window.deskReport ? window.deskReport() : null");
  }
  public void Dispose(){
-  stopped=true;
+  stopped=true;windows.Cancel();
   try{if(web!=null)web.Dispose();}catch{}
   try{if(root!=null&&!root.IsDisposed)root.Dispose();}catch{}
  }

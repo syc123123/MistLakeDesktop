@@ -130,6 +130,8 @@ display.addEventListener('click',e=>{
  if(d.action){runAction(d.action);return}
  if(d.weekday){showAgenda(d.weekday);return}
  if(d.shelf){tab=d.shelf;makeShelf();shelfOpen(true);remember('tab',tab);const sg=$('#shelfgrid');sg.classList.add('overlayIn');setTimeout(()=>sg.classList.remove('overlayIn'),300);return}
+ if(d.windowSlot!==undefined){activateChoice(d.windowSlot);return}
+ if(d.app&&btn.classList.contains('dockitem')&&!e.shiftKey&&d.app!=='回收站'){askWindows(d.app,btn);return}
  if(d.app||d.fresh){openItem(d.app||d.fresh,!!d.fresh||e.shiftKey);return}
  if(d.fix){closePanels();flipPin(d.fix);return}
  if(d.media){
@@ -180,6 +182,7 @@ display.addEventListener('change',e=>{
 document.addEventListener('keydown',e=>{
  if(!config||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
  const key=e.key.toLowerCase();
+ if(choiceKey(e,key))return;
  if(key==='escape'){
   if(panel||expanded){e.preventDefault();closePanels();return}
   if(airEnabled()&&view==='main'&&groupShelf.classList.contains('unfolded')){e.preventDefault();shelfOpen(false);return}
@@ -219,7 +222,8 @@ function handleNative(message){
  case 'media':refreshMedia(data);break;
  case 'line':renderLine(data);break;
  case 'notice':notice(String(data));break;
- case 'rest':setRest(data);break;
+ case 'windows':receiveWindows(data);break;
+ case 'rest':if(data&&windowChoice)closePanels();setRest(data);break;
  case 'visible':screenOn=data;if(screenOn){fit();drawTime();updateFocus();updateTrack()}else{closePanels();clearMag()}requestLine();break;
  case 'action':if(panel===data||(panel==='launch'&&data==='launcher'))closePanels();else runAction(data);break;
  }
