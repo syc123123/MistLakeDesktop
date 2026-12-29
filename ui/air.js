@@ -102,7 +102,7 @@ function foldAgenda(){
 function scenerySettings(){
  const prev=screenEl.classList.contains('air');
  const next=airEnabled();
- screenEl.classList.toggle('air',next);
+ screenEl.classList.toggle('air',next);fitDock();
  screenEl.classList.toggle('still',config.transitions===false);
  if(view==='main'){
   positionShelf();

@@ -40,22 +40,25 @@ internal sealed class Surface : IDisposable {
  public void Rest(bool value){
   if(resting==value||stopped||!ready)return;
   resting=value;if(value)windows.Cancel();Send("rest",value);
-  if(!value){raised=null;UpdateBar();}
+  if(!value){inset=-1;UpdateBar();}
  }
  public long pulse;
  public string uri;
  public IntPtr holder;
  IntPtr taskbar;
- bool? raised;
- public void BindBar(bool follow){
-  taskbar=follow?Native.BottomTaskbar(monitor.Bounds):IntPtr.Zero;
+ int inset=-1;
+ public void BindBar(bool follow,bool reset=false){
+  var next=follow?Native.BottomTaskbar(monitor.Bounds):IntPtr.Zero;
+  if(taskbar!=next||reset)inset=-1;
+  taskbar=next;
   UpdateBar();
  }
  public void UpdateBar(){
   if(!ready||stopped||!shown||resting)return;
-  bool next=Native.BarExposed(taskbar,monitor.Bounds,raised==true);
-  if(raised==next)return;
-  raised=next;Send("taskbar",next);
+  int next=Native.TaskbarHeight(taskbar,monitor.Bounds,inset>0);
+  if(inset==next)return;
+  inset=next;
+  Send("taskbar",new {height=inset});
  }
  public readonly WindowPicker windows=new WindowPicker();
  public DesktopRoot root;
@@ -66,7 +69,7 @@ internal sealed class Surface : IDisposable {
   monitor=screen;no=number;holder=target;role=monitor.Bounds.Height>monitor.Bounds.Width?"side":"main";
   device=Displays.Id(screen);
   if(layout=="main"||layout=="side")role=layout;
-  uri="https://mistlake.local/app.html?screen="+role+"&id="+number+"&v=120";
+  uri="https://mistlake.local/app.html?screen="+role+"&id="+number+"&v=121";
  }
  public async Task Build(CoreWebView2Environment env,bool layered){
   var bounds=monitor.Bounds;
@@ -116,7 +119,7 @@ internal sealed class Surface : IDisposable {
    throw new Exception("desktop window placement "+Marshal.GetLastWin32Error());
   }
   shown=yes;if(!yes)windows.Cancel();
-  raised=null;
+  inset=-1;
   if(yes){
    web.Invalidate();
    root.PerformLayout();

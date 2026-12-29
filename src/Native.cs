@@ -94,27 +94,36 @@ internal static class Native {
   Bar d=new Bar();d.size=Marshal.SizeOf(typeof(Bar));d.edge=3;
   d.rect=new Rect{l=area.Left,t=area.Top,r=area.Right,b=area.Bottom};
   IntPtr h=SHAppBarMessage(11,ref d);
-  if(h!=IntPtr.Zero&&IsWindow(h))return h;
+  if(h!=IntPtr.Zero&&IsWindow(h)){
+   var name=new StringBuilder(64);GetClassName(h,name,name.Capacity);
+   Rect r;
+   if((name.ToString()=="Shell_TrayWnd"||name.ToString()=="Shell_SecondaryTrayWnd")&&GetWindowRect(h,out r)&&MatchesBottom(area,r))return h;
+  }
   foreach(string cls in new[]{"Shell_TrayWnd","Shell_SecondaryTrayWnd"}){
    IntPtr item=IntPtr.Zero;
    while((item=FindWindowEx(IntPtr.Zero,item,cls,null))!=IntPtr.Zero){
-    Rect r;if(GetWindowRect(item,out r)&&BottomOverlap(area,r)>0)return item;
+    Rect r;if(GetWindowRect(item,out r)&&MatchesBottom(area,r))return item;
    }
   }
   return IntPtr.Zero;
  }
- // A collapsed Windows taskbar still exposes a narrow strip for the pointer.
- public static int BottomOverlap(Rectangle area,Rect r){
-  if(r.b<area.Bottom-1||r.t<=area.Top||r.b<=r.t)return 0;
+ // The tray can be entirely below the edge or expose a thin activation strip.
+ internal static bool MatchesBottom(Rectangle area,Rect r){
+  if(area.Width<=0||area.Height<=0||r.b<area.Bottom-1||r.t<=area.Top||r.t>area.Bottom+8||r.b<=r.t)return false;
   int span=Math.Min(r.r,area.Right)-Math.Max(r.l,area.Left);
-  if(span<area.Width/2||r.b-r.t>area.Height/3)return 0;
-  return Math.Max(0,area.Bottom-r.t);
+  return span>=area.Width/2&&r.b-r.t<=area.Height/3;
  }
- public static bool BarExposed(IntPtr h,Rectangle area,bool raised){
+ internal static int BottomInset(Rectangle area,Rect r,bool raised){
+  if(!MatchesBottom(area,r))return 0;
+  int height=r.b-r.t;
+  int strip=Math.Max(3,Math.Min(8,height/12));
+  // Reserve the full height once, even when the tray is still animating.
+  return area.Bottom-r.t>strip+(raised?0:2)?height:0;
+ }
+ public static int TaskbarHeight(IntPtr h,Rectangle area,bool raised){
   Rect r;
-  if(h==IntPtr.Zero||!IsWindowVisible(h)||!GetWindowRect(h,out r))return false;
-  int hiddenStrip=Math.Max(3,Math.Min(8,(r.b-r.t)/12));
-  return BottomOverlap(area,r)>hiddenStrip+(raised?0:2);
+  if(h==IntPtr.Zero||!IsWindowVisible(h)||!GetWindowRect(h,out r))return 0;
+  return BottomInset(area,r,raised);
  }
  public static bool AtFrontOfDesktop(IntPtr h){
   IntPtr parent=GetParent(h);if(parent==IntPtr.Zero)return false;

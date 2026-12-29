@@ -112,7 +112,7 @@
 .dockitem.moving .tip{opacity:0}
 .dock.reordering .dockitem:not(.moving) .icon{transform:none}
 #main.zen #shelf,#main.zen #clock,#main.noshelf #shelf,#main.noclock #clock{opacity:0;pointer-events:none;translate:-26px 0;filter:blur(10px)}
-#main.zen .dockwrap:not(:hover,:focus-within) .dock,#main.hidedock .dockwrap:not(:hover,:focus-within) .dock{translate:0 108%;opacity:0}
+#main:is(.zen,.hidedock):not(.edgePeek) .dockwrap:not(:hover,:focus-within) .dock{translate:0 108%;opacity:0}
 #main.zen .status:not(:hover,:focus-within){opacity:.55}
 #main.zen #isle{width:170px}
 #main.zen #islemini{justify-content:center;padding:0;gap:14px}

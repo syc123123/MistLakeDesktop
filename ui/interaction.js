@@ -55,7 +55,7 @@ function context(e){
   html=`<div class="ctxName">${imageIcon(app)}<b>${esc(nice(app))}</b></div><button data-app="${esc(app)}">${g('next',18)}打开</button>`;
   if(realApps.includes(app))html+=`<button data-fresh="${esc(app)}">${g('plus',18)}再次启动</button><button data-fix="${esc(app)}">${g('pin',18)}${(view==='side'?sidePins:pinned).includes(app)?'从本屏 Dock 移除':'固定到本屏 Dock'}</button>`;
  }else{
-  html=`<button data-x="hub">${g("switch",18)}桌面工具</button><button data-tool="quick">${g("search",18)}快捷搜索<small>${tools.available?"Ctrl+Alt+"+esc(tools.hotkey):""}</small></button><button data-tool="shelf">${g("folder",18)}文件暂存</button><button data-tool="undo">${g("undo",18)}撤回窗口移动</button><hr><button data-action="launch">${g('grid',18)}启动台 <small>/</small></button><button data-action="stack">${g('folder',18)}桌面文件</button><hr><button data-action="library">${g('photo',18)}壁纸与轮换</button><button data-action="wallnext">${g('skip',18)}下一组壁纸</button><button data-action="settings">${g('switch',18)}控制中心</button><hr><button data-action="native">${g('monitor',18)}原桌面 <small>${shortcut?'Ctrl+Alt+F11':''}</small></button>`;
+  html=`<button data-x="hub">${g("switch",18)}桌面工具<small>T</small></button><button data-tool="quick">${g("search",18)}快捷搜索<small>${tools.available?"Ctrl+Alt+"+esc(tools.hotkey):""}</small></button><button data-tool="shelf">${g("folder",18)}文件暂存</button><button data-tool="undo">${g("undo",18)}撤回窗口移动</button><hr><button data-action="launch">${g('grid',18)}启动台 <small>/</small></button><button data-action="stack">${g('folder',18)}桌面文件</button><hr><button data-action="library">${g('photo',18)}壁纸与轮换</button><button data-action="wallnext">${g('skip',18)}下一组壁纸</button><button data-action="settings">${g('switch',18)}控制中心</button><hr><button data-action="native">${g('monitor',18)}原桌面 <small>${shortcut?'Ctrl+Alt+F11':''}</small></button>`;
  }
  const box=popup(screenEl,'context','ctx',html,false,true);
  box.style.left=clamp((e.clientX-s.left)/scale,12,screenEl.offsetWidth-box.offsetWidth-14)+'px';
@@ -79,6 +79,7 @@ function runAction(name){
  case 'weatherreload':if(!config.weather)send('setting','weather',true);else send('weather');if(config.city)notice('正在更新天气');break;
  case 'focus':closePanels();switchZen();if(zen)notice('专注模式 · 再点月亮或按 Z 恢复');break;
  case 'settings':settingsPanel();break;
+ case 'repairbar':closePanels();send('repairbar');break;
  case 'weekshow':showAgenda();break;
  case 'weekfold':foldAgenda();break;
  case 'quicktask':selectDay(new Date());addTask();break;
@@ -167,7 +168,7 @@ display.addEventListener('change',e=>{
 document.addEventListener('keydown',e=>{
  if(!config||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
  const key=e.key.toLowerCase();
- if(choiceKey(e,key))return;
+ if(choiceKey(e,key)||hubKey(e,key))return;
  if(key==='escape'){
   if(panel||expanded){e.preventDefault();closePanels();return}
   if(airEnabled()&&view==='main'&&groupShelf.classList.contains('unfolded')){e.preventDefault();shelfOpen(false);return}
@@ -193,6 +194,7 @@ document.addEventListener('keydown',e=>{
  }
  if(e.repeat)return;
  if(key==='/'||key==='l'){e.preventDefault();launch(screenEl)}
+ if(key==='t'&&!panel){e.preventDefault();hub()}
  if(key==='z'&&!panel)runAction('focus');
  if(key==='w'&&!panel)library();
  if(panel==='library'&&(key==='arrowleft'||key==='arrowright'))runAction(key==='arrowleft'?'wallprev':'wallnext');
@@ -202,7 +204,7 @@ function handleNative(message){
  switch(type){
  case 'boot':startup(data);break;
  case 'taskbar':renderTaskbar(data);break;
- case 'config':refreshConfig(data);break;
+ case 'config':refreshConfig(data);if(panel==='hub')paintHub();break;
  case 'pref':given(data.key,data.value);if(panel==='settings')refreshSettings();break;
  case 'catalog':setCatalog(data);if(panel==='files')fileStack(true);break;
  case 'cities':case 'tools':case 'moved':extraMessage(type,data);break;

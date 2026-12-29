@@ -33,7 +33,9 @@
 
 ## 桌面工具
 
-在任一屏幕上右键单击雾湖空白处，选择 **桌面工具**。也可以从右上角的控制中心进入。
+在雾湖桌面上按 `T`，或右键单击空白处选择 **桌面工具**。输入关键词即可筛选，例如“歌词”“壁纸”或“文件”。方向键选择，回车打开，`Esc` 先清空搜索再关闭。点图钉可置顶最多 4 个工具，两屏共享。
+
+在别的应用里按 `Ctrl + Alt + K`，输入 `>` 或 `＞` 即可只看文件暂存区、窗口工作区与固定目录。输入 `> gzq` 可以直接找到工作区。开始菜单索引在内存中复用 90 秒。
 
 ### 先试三个操作
 
@@ -76,7 +78,9 @@ python build.py --test
 | 启用雾湖并设置登录启动 | `dist/启用雾湖桌面.exe` |
 | 退出、撤销应用设置的任务栏自动隐藏及登录启动 | `dist/恢复原桌面.exe` |
 
-在控制中心可以分别设置「自动隐藏主屏 Dock」和「自动隐藏 Windows 任务栏」。Windows 任务栏开启自动隐藏后，鼠标移到屏幕底边仍会唤出它。
+在控制中心可以分别设置「自动隐藏主屏 Dock」和「自动隐藏 Windows 任务栏」。鼠标移到屏幕底边可唤出自动隐藏的系统任务栏。雾湖会按该屏幕实际任务栏高度上移 Dock，指针停在图标上时保持位置，离开后再落回。
+
+若休眠或插拔屏幕后底栏位置异常，打开「桌面工具 → 修复底栏」，或右键托盘里的山形图标选择「修复底栏」。该操作会重新检测两块屏幕。若自动隐藏由雾湖开启，会短暂关闭再恢复。
 
 ### 快捷键
 
@@ -84,6 +88,7 @@ python build.py --test
 
 | 按键 | 操作 |
 | --- | --- |
+| `T` | 打开桌面工具并搜索 |
 | `/` | 搜索应用和桌面文件 |
 | `W` | 打开壁纸库 |
 | `Z` | 进入或退出主屏专注模式 |
@@ -139,7 +144,7 @@ python tools/privacy_check.py --staged
 python tools/privacy_check.py --revision HEAD
 ```
 
-可选浏览器测试需有 Python Playwright 和 Microsoft Edge。构建后运行 `python tests/ui_check.py`、`python tests/picker_check.py` 和 `python tests/productivity_check.py`。测试使用模拟数据及独立浏览器上下文，不读取当前桌面，也不会控制真实音乐播放。
+可选浏览器测试需有 Python Playwright 和 Microsoft Edge。构建后运行 `python tests/ui_check.py`、`python tests/picker_check.py`、`python tests/productivity_check.py` 和 `python tests/edge_check.py`。测试使用模拟数据及独立浏览器上下文，不读取当前桌面，也不会控制真实音乐播放。
 
 在交互式 Windows 会话中，可选运行 `python build.py --test-windows`。它会在屏幕外创建独立测试窗口，检查多窗口识别、标签切换以及关闭后拒绝旧选择的行为。
 

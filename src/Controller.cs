@@ -16,7 +16,7 @@ using System.Reflection;
 [assembly:AssemblyCompany("MistLake Desktop")]
 [assembly:AssemblyProduct("雾湖桌面")]
 [assembly:AssemblyDescription("双屏壁纸与桌面组件")]
-[assembly:AssemblyVersion("1.2.0.0")]
+[assembly:AssemblyVersion("1.2.1.0")]
 namespace MistLake {
 internal partial class Controller : ApplicationContext {
  Options settings;
@@ -41,10 +41,10 @@ internal partial class Controller : ApplicationContext {
  bool allCovered;
  long nextEnergy;
  Dictionary<string,EventWaitHandle> ipc=new Dictionary<string,EventWaitHandle>();
- internal static string[] operations={"show","toggle","next","prev","report","capture","exit","restore","first","start","launcher","settings","library","test-cycle","rebuild"};
+ internal static string[] operations={"show","toggle","next","prev","report","capture","exit","restore","first","start","launcher","settings","library","test-cycle","rebuild","repairbar"};
  public Controller(string[] args){
   testing=args.Contains("--test");autoEnroll=args.Contains("--apply");layered=args.Contains("--layer");
-  Store.Log("Launch 1.2.0 "+(testing?"validation":autoEnroll?"apply":"run"));
+  Store.Log("Launch 1.2.1 "+(testing?"validation":autoEnroll?"apply":"run"));
   if(!testing)Lyrics.Restore();
   settings=testing?new Options():Store.Read<Options>("settings.json",new Options());
   if(testing&&args.Contains("--minute"))settings.minutes=1;
@@ -140,6 +140,7 @@ internal partial class Controller : ApplicationContext {
   Add("打开桌面文件夹",()=>Native.DesktopFolder());
   Add("打开 4K 壁纸文件夹",()=>Native.Explorer("\""+Store.FileIn("web","hd")+"\""));
   Add("登录时启动",()=>{Native.AutoStart=!Native.AutoStart;SaveSettings();},Native.AutoStart);
+  if(!native)Add("修复底栏",RepairBar);
   Add("自动隐藏系统任务栏",()=>{settings.taskbar=!settings.taskbar;ApplyTaskbar();SaveSettings();},settings.taskbar);
   menu.Items.Add(new ToolStripSeparator());
   Add("恢复原桌面并关闭自启",()=>Close(true));
@@ -150,10 +151,28 @@ internal partial class Controller : ApplicationContext {
   try{Native.ApplyBar(!native&&settings.taskbar);}catch(Exception e){Store.Log("Bar "+e.Message);}
   BindTaskbars();
  }
- void BindTaskbars(){
-  bool follow=!testing&&finished&&!native&&!exiting&&settings.taskbar&&(Native.BarState()&1)!=0;
-  foreach(var win in screens)win.BindBar(follow);
-  barPulse.Enabled=follow&&!sessionLocked&&!suspended;
+ void BindTaskbars(bool reset=false){
+  bool active=!testing&&finished&&!native&&!exiting;
+  foreach(var win in screens)win.BindBar(active,reset);
+  barPulse.Enabled=active&&!sessionLocked&&!suspended&&(Native.BarState()&1)!=0;
+ }
+ bool repairingBar;
+ async void RepairBar(){
+  if(repairingBar||testing||exiting||!finished||native||sessionLocked||suspended)return;
+  repairingBar=true;
+  try{
+   // Only cycle auto-hide when this instance of MistLake manages it.
+   string original=Store.FileIn("data","taskbar.original");
+   bool managed=settings.taskbar&&File.Exists(original)&&File.ReadAllText(original).Trim()=="0";
+   if(managed&&(Native.BarState()&1)!=0&&Native.AutoHide(false))await Task.Delay(320);
+   if(exiting||native||!finished)return;
+   if(settings.taskbar)Native.ApplyBar(true);
+   BindTaskbars(true);
+   Broadcast("notice",settings.taskbar&&(Native.BarState()&1)==0?"系统未开启自动隐藏，已为任务栏留出空间":"已重新连接底栏");
+  }catch(Exception e){
+   Store.Log("Taskbar refresh "+e.GetType().Name);
+   if(!exiting){ApplyTaskbar();Broadcast("notice","请检查 Windows 任务栏设置");}
+  }finally{repairingBar=false;}
  }
  static string Layout(){
   return String.Join(";",Screen.AllScreens.OrderBy(s=>s.DeviceName).Select(s=>s.DeviceName+":"+s.Bounds.ToString()+":"+s.Primary));
@@ -233,6 +252,7 @@ internal partial class Controller : ApplicationContext {
    if(op=="weather"){if(!LocalProfile.HasPlace)s.Send("notice","请在「桌面工具 → 天气与通勤」选择城市");else if(settings.weather)weather.next=0;return;}
    if(op=="sync"){catalog.Scan();Broadcast("catalog",catalog.Snapshot());return;}
    if(op=="native"){Toggle();return;}
+   if(op=="repairbar"){RepairBar();return;}
    if(testing){s.Send("notice","测试模式");return;}
    if(op=="windows"){await s.windows.Open(s,catalog,k,arg);return;}
    if(op=="activateWindow"){await s.windows.Select(s,k,n);return;}
@@ -335,6 +355,7 @@ internal partial class Controller : ApplicationContext {
   if(!finished)return;
   if(op=="show"){if(native)Toggle();}
   if(op=="rebuild"){signature="";checkAt=0;}
+  if(op=="repairbar")RepairBar();
   if(op=="test-cycle"){Cycle();}
   if(op=="toggle")Toggle();
   if(op=="next"||op=="prev")Step(op=="next"?1:-1);

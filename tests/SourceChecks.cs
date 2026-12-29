@@ -13,6 +13,17 @@ internal class SourceChecks {
  }
  static void Main(string[] args){
   Store.Home=args[1];
+  var entries=new[]{
+   new Controller.Result{name="工作区",tool="work",hints="gzq"},
+   new Controller.Result{name="工作区.txt",kind="桌面"},
+   new Controller.Result{name="参考资料",tool="folder",hints="ckzl"}
+  };
+  Check(Controller.SearchRows(entries,"",true).Single().kind=="桌面","empty search preserves previous results");
+  Check(Controller.SearchRows(entries,">",true).Count()==2,"tools exclude unrelated documents");
+  Check(Controller.SearchRows(entries,"＞ GZQ",true).Single().tool=="work","full width prefix and initials");
+  Check(Controller.SearchRows(entries,"参考",true).Single().tool=="folder","pinned folder");
+  Check(Controller.SearchRows(entries,"+",false).Count()==0,"plain folder search");
+  Check(Controller.SearchRows(entries,"+ 记一件事",true).Single().kind=="待办","quick note stays separate");
   string sample="明早9点交稿";bool timed;
   var when=Controller.ParseMoment(ref sample,new DateTime(2026,12,31,18,0,0),out timed);
   Check(timed&&sample=="交稿"&&when==new DateTime(2027,1,1,9,0,0),"tomorrow morning");
@@ -21,6 +32,18 @@ internal class SourceChecks {
   Check(timed&&sample=="评审"&&when==new DateTime(2026,12,28,15,30,0),"weekday reminder");
   Check(Controller.SafeName("新项目")&&!Controller.SafeName("..")&&!Controller.SafeName("A/B")&&!Controller.SafeName("NUL"),"safe project folder");
   var bounds=new Rectangle(-1200,120,1200,1880);
+  var monitor=new Rectangle(0,0,2560,1440);
+  var tray=new Native.Rect{l=0,t=1438,r=2560,b=1486};
+  Check(Native.BottomInset(monitor,tray,false)==0&&Native.BottomInset(monitor,tray,true)==0,"ignore activation strip");
+  tray.t=1435;tray.b=1483;
+  Check(Native.BottomInset(monitor,tray,false)==0&&Native.BottomInset(monitor,tray,true)==48,"edge hysteresis");
+  tray.t=1422;tray.b=1470;
+  Check(Native.BottomInset(monitor,tray,false)==48,"sliding tray reserves full height");
+  tray.t=1392;tray.b=1440;
+  Check(Native.BottomInset(monitor,tray,true)==48,"pinned tray");
+  Check(Native.BottomInset(bounds,tray,true)==0,"unrelated monitor");
+  Check(Native.BottomInset(bounds,new Native.Rect{l=-1200,t=1928,r=0,b=2000},false)==72,"scaled left-hand display");
+  Check(Native.BottomInset(monitor,new Native.Rect{l=12,t=1240,r=400,b=1440},true)==0,"ignore small popup");
   Check(bounds.Contains(new Controller.Slot{x=-1,y=.5,w=1.4,h=1}.In(bounds)),"window stays visible");
   Check(Phonetic.Keys("浏览器").Contains("llq")&&Phonetic.Keys("浏览器").Contains("liulanqi"),"ICU search");
   Check(WindowPicker.Title(null,"Empty")=="Empty","blank window title");

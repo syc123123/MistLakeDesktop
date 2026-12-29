@@ -53,7 +53,7 @@ internal partial class Controller {
  readonly Dictionary<Surface,Location[]> cities=new Dictionary<Surface,Location[]>();
  long reminderAt;
  bool IsViewSetting(Surface s,string k){
-  return k=="desk-"+s.device||k=="pos-"+s.role+"-"+s.device||k=="lyricSize"||k=="commute"||k=="countdown";
+  return k=="desk-"+s.device||k=="pos-"+s.role+"-"+s.device||k=="lyricSize"||k=="commute"||k=="countdown"||k=="toolPins";
  }
  void InitExtras(){
   extras=testing?new Extras():Store.Read("tools.json",new Extras())??new Extras();

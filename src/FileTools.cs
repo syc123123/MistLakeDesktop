@@ -40,13 +40,33 @@ internal partial class Controller {
    TextRenderer.DrawText(e.Graphics,box.Items[e.Index].ToString(),box.Font,rect,on?Gold:Color.White,TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
   };
  }
- sealed class Result {
-  public string name,kind,path,hints;
+ internal sealed class Result {
+  public string name,kind,path,hints,tool;
   public WindowPicker.Item item;
   public override string ToString(){return kind+"　　"+name;}
   public bool Matches(string q){
    return name.IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0||(hints??"").IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0;
   }
+ }
+ // Only the Start menu is cached. Titles and pinned folders always come from this invocation.
+ Task<List<Result>> startScan;
+ long scanAt;
+ Task<List<Result>> StartIndex(){
+  if(startScan==null||startScan.IsFaulted||startScan.IsCanceled||
+     (startScan.IsCompleted&&(Store.Now-scanAt>=90000||Store.Now<scanAt))){
+   scanAt=Store.Now;startScan=Task.Run(()=>StartItems());
+  }
+  return startScan;
+ }
+ internal static IEnumerable<Result> SearchRows(IEnumerable<Result> data,string raw,bool all){
+  string search=raw.Trim();
+  if(all&&search.StartsWith("+"))return new[]{new Result{name=search.Substring(1).Trim(),kind="待办"}};
+  bool toolsOnly=all&&(search.StartsWith(">")||search.StartsWith("＞"));
+  if(toolsOnly)search=search.Substring(1).TrimStart();
+  if(all&&!toolsOnly&&search.Length==0)return data.Where(x=>x.tool==null).Take(600);
+  return data.Where(x=>(!toolsOnly||x.tool!=null)&&x.Matches(search))
+   .OrderBy(x=>search.Length==0?0:x.name.Equals(search,StringComparison.OrdinalIgnoreCase)?0:x.name.StartsWith(search,StringComparison.OrdinalIgnoreCase)?1:2)
+   .Take(600);
  }
  Form quickView,basket;
  ListBox basketList;
@@ -76,27 +96,39 @@ internal partial class Controller {
  static TextBox TextField(int top,int width){
   return new TextBox{Bounds=new Rectangle(20,top,width,35),Font=new Font("Microsoft YaHei UI",14),BackColor=Fog,ForeColor=Color.White,BorderStyle=BorderStyle.FixedSingle,MaxLength=150};
  }
- void Quick(Surface s){OpenList(s,null);}
+ void Quick(Surface s){
+  if(quickView!=null&&!quickView.IsDisposed&&quickView.ContainsFocus&&quickView.Tag as string=="quick"){quickView.Close();return;}
+  OpenList(s,null);
+ }
  void Browse(Surface s,string path){OpenList(s,path);}
  async void OpenList(Surface s,string folder){
   if(quickView!=null&&!quickView.IsDisposed)quickView.Close();
   var screen=s==null?Screen.FromPoint(Cursor.Position):s.monitor;
   bool all=folder==null;
   var f=quickView=ToolForm(all?"快捷搜索":FolderLabel(folder),674,508,screen);
+  if(all)f.Tag="quick";
   var q=TextField(20,632);var list=Results(20,72,632,354);PaintRows(list);
-  var hint=LabelText(all?"应用 · 窗口 · 桌面文件　　输入 + 和内容记待办":"按最近修改排列　·　空格预览　·　Ctrl + D 暂存",20,443,455,45);
+  var hint=LabelText(all?"应用、窗口、文件　·　+ 记事　·　> 工具与目录":"按最近修改排列　·　空格预览　·　Ctrl + D 暂存",20,443,455,45);
   var data=new List<Result>();
   Action filter=()=>{
    if(f.IsDisposed)return;
-   string search=q.Text.Trim();
    list.BeginUpdate();list.Items.Clear();
-   if(all&&search.StartsWith("+"))list.Items.Add(new Result{name=search.Substring(1).Trim(),kind="待办"});
-   else foreach(var item in data.Where(x=>x.Matches(search)).OrderBy(x=>search.Length==0?0:x.name.Equals(search,StringComparison.OrdinalIgnoreCase)?0:x.name.StartsWith(search,StringComparison.OrdinalIgnoreCase)?1:2).Take(600))list.Items.Add(item);
+   foreach(var item in SearchRows(data,q.Text,all))list.Items.Add(item);
    if(list.Items.Count>0)list.SelectedIndex=0;list.EndUpdate();
+   if(all)hint.Text=list.Items.Count==0?"没有匹配项，输入 > 查看工具与目录":"应用、窗口、文件　·　+ 记事　·　> 工具与目录";
   };
   Action accept=async ()=>{
    var row=list.SelectedItem as Result;if(row==null)return;
    try{
+    if(row.tool!=null){
+     var target=screens.FirstOrDefault(w=>w.monitor.DeviceName==screen.DeviceName);
+     if(row.tool=="folder"&&!Directory.Exists(row.path)){hint.Text="该固定目录暂不可用";return;}
+     f.Close();
+     if(row.tool=="folder")Browse(target,row.path);
+     else if(row.tool=="work")Workspace(target);
+     else if(row.tool=="shelf")ShowShelf(target,null);
+     return;
+    }
     if(row.kind=="待办"){if(AddQuickTask(row.name))f.Close();return;}
     if(row.item!=null){if(row.item.StillHere()){f.Close();Native.ShowApp(row.item.Window);}return;}
     if(row.kind=="应用"){
@@ -143,6 +175,12 @@ internal partial class Controller {
   })});
   f.FormClosed+=(o,e)=>{if(quickView==f)quickView=null;};
   if(all){
+   data.Add(new Result{kind="工具",name="文件暂存区",hints="暂存 zc zcq wjzcq wenjian zancunqu",tool="shelf"});
+   data.Add(new Result{kind="工具",name="窗口工作区",hints="窗口 gzq ckgzq gongzuoqu chuangkou",tool="work"});
+   foreach(string dir in extras.folders){
+    string title=FolderLabel(dir);
+    data.Add(new Result{kind="固定目录",name=title,tool="folder",path=dir,hints="目录 文件夹 "+Phonetic.Keys(title)});
+   }
    foreach(string k in catalog.links.Keys)data.Add(new Result{name=k,hints=Phonetic.Keys(k),kind="应用"});
    foreach(var d in catalog.docs)data.Add(new Result{name=d.Key,path=d.Value,hints=Phonetic.Keys(d.Key),kind="桌面"});
    foreach(var win in WindowsList())data.Add(new Result{kind="窗口",name=win.Caption,item=win,hints=win.Screen+" "+Phonetic.Keys(win.Caption)});
@@ -150,7 +188,7 @@ internal partial class Controller {
   filter();f.Show();f.Activate();q.Focus();
   try{
    if(all){
-    var begin=await Task.Run(()=>StartItems());
+    var begin=await StartIndex();
     if(f.IsDisposed)return;
     data.AddRange(begin.Where(x=>!catalog.links.ContainsKey(x.name)));
    }else{
@@ -161,8 +199,8 @@ internal partial class Controller {
     if(f.IsDisposed)return;
     data.AddRange(entries);hint.Text="最近修改　·　空格预览　·　Ctrl + D 暂存";
    }
-   string last=list.SelectedItem==null?"":list.SelectedItem.ToString();
-   filter();int pos=list.FindStringExact(last);if(pos>=0)list.SelectedIndex=pos;
+   var last=list.SelectedItem;
+   filter();int pos=last==null?-1:list.Items.IndexOf(last);if(pos>=0)list.SelectedIndex=pos;
   }catch{if(!f.IsDisposed)hint.Text="目录暂不可用，请检查连接或权限";}
  }
  static string ChooseFolder(string label){

@@ -7,23 +7,50 @@ let config=null,screenReady=false,appliedWall=0,loadingId=0,wallToken=0,store={}
 let page=new URLSearchParams(location.search);view=page.get("screen")==="side"?"side":"main";
 const screenEl=view==='side'?side:main;
 root.dataset.view=view;
-let systemBarRaised=false;
-function renderTaskbar(raised){
- systemBarRaised=!!raised;
- const hide=systemBarRaised&&!!config?.taskbar;
- const bottom=$('.dockwrap',screenEl);
- document.body.classList.toggle('systemBarUp',hide);
- bottom.inert=hide;
- if(hide)clearMag();
+const dockHost=$('.dockwrap',screenEl);
+let barPixels=null,heldPixels=0,lowerTimer=0,peekTimer=0;
+function placeDock(){
+ // Win32 reports physical pixels. The WebView and artwork have separate scales.
+ const pixels=barPixels===null?(!config?.taskbar?48*devicePixelRatio:0):heldPixels;
+ const inset=Math.ceil(pixels/(scale*devicePixelRatio));
+ screenEl.style.setProperty('--bar-height',inset+'px');
+ document.body.classList.toggle('withbar',inset>0);
 }
+function lowerDock(){
+ if(barPixels!==0||dockHost.matches(':hover')||drag?.started)return;
+ heldPixels=0;placeDock();
+}
+function peekDock(){
+ if(view!=='main'||(!zen&&!main.classList.contains('hidedock')))return;
+ clearTimeout(peekTimer);main.classList.add('edgePeek');
+ peekTimer=setTimeout(()=>main.classList.remove('edgePeek'),1600);
+}
+function renderTaskbar(value){
+ const px=typeof value==='boolean'?(value?48*devicePixelRatio:0):Number(value?.height);
+ if(!Number.isFinite(px)||px<0)return;
+ const prev=barPixels;
+ barPixels=px;clearTimeout(lowerTimer);
+ if(px){
+  heldPixels=px;placeDock();
+  if(!prev&&config?.taskbar)peekDock();
+ }else if(heldPixels)lowerTimer=setTimeout(lowerDock,210);
+ else placeDock();
+}
+dockHost.addEventListener('pointerleave',()=>{
+ if(barPixels===0&&heldPixels){clearTimeout(lowerTimer);lowerTimer=setTimeout(lowerDock,120)}
+});
+screenEl.addEventListener('pointermove',e=>{
+ if(e.clientY>=innerHeight-9&&!panel)peekDock();
+});
 function fit(){
  const w=view==='main'?1920:1080,h=view==='main'?1080:1920;
  const sw=root.clientWidth,sh=root.clientHeight;
  if(!sw||!sh)return;
  scale=Math.min(sw/w,sh/h);
- document.documentElement.style.setProperty('--bar-height',Math.round(48/scale)+'px');
+ placeDock();
  Object.assign(display.style,{left:'0px',top:'0px',width:sw/scale+'px',height:sh/scale+'px',transform:'scale('+scale+')'});
  screenEl.style.width=(sw/scale)+'px';screenEl.style.height=(sh/scale)+'px';
+ if(config)fitDock();
 }
 function remember(key,value){store[key]=value;send('save',key,value)}
 function saveTasks(){remember('tasks',toDos)}
@@ -38,6 +65,7 @@ function saveVisual(){remember('visual',{hideDock:main.classList.contains('hided
 function given(key,val){
  store[key]=val;
  if(key===deskKey()){optionsHere=val||{};restorePins();applyDock();renderDocks()}
+ if(key==='toolPins'&&panel==='hub')paintHub();
  if(key==='commute')renderWeather();
  if(key==="countdown")taskHead();
  if(key==="lyricSize")applySongSize();
@@ -219,8 +247,7 @@ function weatherPanel(){
 }
 function refreshConfig(next){
  config=next;
- document.body.classList.toggle('withbar',!config.taskbar);
- renderTaskbar(systemBarRaised);
+ placeDock();
  scenerySettings();
  if(config.minutes)lastMinutes=config.minutes;
  changeWall(config.current);
@@ -231,7 +258,7 @@ function refreshConfig(next){
 function startup(state){
  deviceId=state.device||view;tools=state.tools||{};optionsHere=state.data?.[deskKey()]||{};
  isPrimary=!!state.primary;shortcut=state.shortcut;hasNative=true;config=state.settings;store=state.data||{};
- document.body.classList.toggle('withbar',!config.taskbar);
+ placeDock();
  if(config.minutes)lastMinutes=config.minutes;
  artwork=state.media||null;
  currentWeather=state.weather||null;
@@ -247,7 +274,8 @@ function deskReport(){
  const clockText=localClock?.textContent||'',clockVisible=!!localClock?.getClientRects().length;
  const line=$('.liveLine img',screenEl);
  const words={live:!!lyricSource,loaded:!!line&&line.complete&&line.naturalWidth>0,width:line?.naturalWidth||0,height:line?.naturalHeight||0};
- const dockInfo={raised:systemBarRaised,inert:dockWrap.inert,opacity:parseFloat(getComputedStyle(dockWrap).opacity),reserved:document.body.classList.contains('withbar')};
+ const dockBox=$('.dock',screenEl),rect=dockBox.getBoundingClientRect();
+ const dockInfo={raised:barPixels>0,barPixels,inert:dockWrap.inert,opacity:parseFloat(getComputedStyle(dockWrap).opacity)*parseFloat(getComputedStyle(dockBox).opacity),reserved:document.body.classList.contains('withbar'),bottomGap:Math.round((innerHeight-rect.bottom)*devicePixelRatio),fits:rect.left>=0&&rect.right<=innerWidth};
  return {view,toolsReady:!!tools.hotkey,quick:!!tools.available,icons:Object.keys(icons).length,air:ambientReport(),ready:screenReady,appliedWall,theme:config?.group,minutes:config?.minutes,physical:[Math.round(innerWidth*devicePixelRatio),Math.round(innerHeight*devicePixelRatio)],source:i?[i.naturalWidth,i.naturalHeight]:null,apps:realApps.length,files:localFiles.length,dock:view==='side'?sidePins.length:pinned.length,dockInfo,weather:!!recentWeather(),player:!!artwork,mediaEngine:artwork?.engine||'',words,hasTitle:!!artwork?.title,hasArtist:!!artwork?.artist,playing:!!artwork?.playing,clock:!!clockText,clockText,clockVisible,broken:$$('img[src]',screenEl).filter(i=>i.complete&&!i.naturalWidth).length,panel,zen}
 }
 window.deskReport=deskReport;

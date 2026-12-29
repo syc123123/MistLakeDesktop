@@ -109,10 +109,11 @@
 .musicApps .appbtn{width:99px;font-size:15px}
 .musicApps .icon{width:58px}
 #side .musicApps{zoom:1.4}
-#main .dockwrap,#side .dockwrap{transition:bottom .28s,opacity .16s ease-out,translate .18s var(--spring)}
-body.systemBarUp #main .dockwrap,body.systemBarUp #side .dockwrap{opacity:0;translate:0 12px;pointer-events:none;transition:opacity .055s ease-out,translate .11s ease-in}
-body.systemBarUp .dockwrap *{pointer-events:none!important}
-body.withbar .dockwrap{bottom:var(--bar-height,36px)}
+#main .dockwrap,#side .dockwrap{width:max-content;transition:bottom .19s var(--swift),opacity .16s ease-out}
+#main .dockwrap{bottom:max(0px,calc(var(--bar-height,0px) - 10px))}
+#side .dockwrap{bottom:max(0px,calc(var(--bar-height,0px) - 36px))}
+#main.still .dockwrap,#side.still .dockwrap{transition:none}
+#sideMusic:not([style*="top"]){bottom:max(218px,calc(var(--bar-height,0px) + 153px))}
 #note{z-index:50;pointer-events:none}
 .sourceIcon{width:1em;height:1em;vertical-align:-.12em;margin-left:.6em;opacity:.95}
 .liveLine{display:flex;align-items:center;justify-content:flex-start;gap:15px;width:100%;height:36px;margin:9px 0 8px;border-radius:7px;overflow:hidden;color:#e1ebf6}

@@ -15,7 +15,14 @@ function renderFolders(){
  const dock=$('.dock',screenEl);
  const add=(tools.folders||[]).map((name,i)=>`<button class="dockitem directory" data-dir="${i}" title="${esc(name)}"><span class="tip">${esc(name)}</span><span class="icon">${g('folder',38)}<small>${esc(name.slice(0,3))}</small></span></button>`).join('');
  if(add)dock.insertAdjacentHTML('beforeend','<i class="dockline"></i>'+add);
- dock.style.zoom='';if(view==='side'&&dock.scrollWidth>screenEl.offsetWidth-50)dock.style.zoom='0.81';
+ fitDock();
+}
+function fitDock(){
+ const dock=$('.dock',screenEl);
+ if(!dock||!dock.childElementCount)return;
+ dock.style.zoom='';
+ const available=screenEl.offsetWidth-84;
+ if(available>0&&dock.offsetWidth>available)dock.style.zoom=String(Math.floor(1000*available/dock.offsetWidth)/1000);
 }
 function applyDock(){
  screenEl.style.setProperty('--dock-size',(optionsHere.size??(view==='side'?51:46))+'px');
@@ -34,8 +41,6 @@ function flipPin(k){
  else{notice('本屏最多固定 '+limit+' 个应用，请先移除一个');return}
  savePins();renderDocks();
 }
-const toolBtn=(key,name,note='')=>`<button class="tile" data-tool="${key}"><b>${name}</b><small>${esc(note)}</small></button>`;
-const pageBtn=(key,name,note='')=>`<button class="tile" data-x="${key}"><b>${name}</b><small>${esc(note)}</small></button>`;
 const choice=(id,title,items,value)=>`<label class="formLine">${title}<select id="${id}">${items.map(([val,name])=>`<option value="${esc(val)}" ${String(val)===String(value)?'selected':''}>${esc(name)}</option>`).join('')}</select></label>`;
 function sheet(name,title,body,actions='',back=true){
  const box=popup(screenEl,name,'sheet',`<h3>${title}</h3>${body}<div class="sheetActions">${back?'<button data-x="hub" class="secondary">返回工具</button>':''}${actions}</div>`);
@@ -43,19 +48,74 @@ function sheet(name,title,body,actions='',back=true){
  return box;
 }
 const okBtn=(key,label='保存')=>`<button class="primary" data-x="${key}">${label}</button>`;
+function hubItems(){
+ const key=tools.available?'Ctrl + Alt + '+tools.hotkey:'在快捷键设置中更换';
+ return [
+  ['quick','search','快捷搜索',key,'搜索 拼音 应用 窗口 记事 ss search',true],
+  ['dock','monitor','本屏 Dock 与布局','大小、悬停与位置锁定','底栏 任务栏 布局 图标 屏幕'],
+  ['work','pair','窗口工作区','保存和恢复窗口位置','分屏 工作区 gzq 窗口',true],
+  ['undo','undo','撤回窗口移动','回到上一次的位置','还原 撤销 跨屏',true],
+  ['folders','folder','常用目录',(tools.folders?.length||0)+' / 4 个固定目录','项目 文件夹 目录 ml 创建 新建'],
+  ['shelf','grid','文件暂存区','收集后一次拖走','临时 文件 拖放 zc zcq',true],
+  ['player','music','音乐与歌词',tools.cloud?'已锁定网易云音乐':'自动选择播放器','网易云 播放 音量 字号 yy gc'],
+  ['schedule','photo','壁纸时间表','分时轮换与临时停留','壁纸 轮换 暂停 bz 计划'],
+  ['city','cloud','天气与通勤',config.city||'搜索城市','下雨 地点 城市 天气 tq'],
+  ['deadline','calendar','倒数日',store.countdown?.name||'在日程屏显示','日历 倒计时 截止 日期 dsr'],
+  ['hotkey','switch','快捷键与启动','热键和桌面快捷方式','快捷方式 启动 自启 热键 kjj'],
+  ['brightness','sun','当前屏幕亮度','按需检测显示器支持','亮度 屏幕 明暗 ld',true]
+ ];
+}
+function hubPins(){
+ const list=Array.isArray(store.toolPins)?store.toolPins:[];
+ const ids=new Set(hubItems().map(a=>a[0]));
+ return [...new Set(list.filter(id=>ids.has(id)))].slice(0,4);
+}
+function paintHub(){
+ const grid=$('.tileGrid',activeOverlay);
+ if(!grid)return;
+ const pins=hubPins(),q=normalize($('#toolQuery').value);
+ const rank=id=>pins.includes(id)?pins.indexOf(id):4;
+ const items=hubItems().sort((a,b)=>rank(a[0])-rank(b[0])).filter(([id,,title,note,tags])=>normalize([title,note,id,tags].join(' ')).includes(q));
+ grid.innerHTML=items.map(([id,icon,title,note,,native])=>{
+  const pin=pins.includes(id),label=(pin?'取消置顶':'置顶')+title;
+  return `<div class="toolRow ${pin?'pinned':''}">
+   <button class="tile" data-${native?'tool':'x'}="${id}"><i>${g(icon,23)}</i><b>${title}</b><small>${esc(note)}</small></button>
+   <button class="toolPin" data-tool-pin="${id}" aria-pressed="${pin}" title="${label}" aria-label="${label}">${g('pin',16)}</button>
+  </div>`;
+ }).join('');
+ $('#toolEmpty').hidden=items.length>0;
+ $('#clearTool').hidden=!$('#toolQuery').value;
+ $('#toolCount').textContent=q?items.length+' 项结果':pins.length?'已置顶 '+pins.length+' / 4':'点图钉置顶常用工具';
+}
 function hub(){
- const key=tools.available?'Ctrl + Alt + '+tools.hotkey:'可在快捷键设置中更换';
- const cloud=tools.cloud?'已锁定网易云音乐':'自动选择播放器';
- const count=tools.folders?.length||0;
- sheet('hub','桌面工具',`<p>当前屏幕　·　${view==='main'?'主屏布局':'日程布局'}　·　${innerWidth} × ${innerHeight}</p>
- <div class="tileGrid">
- ${toolBtn('quick','快捷搜索',key)}${pageBtn('dock','本屏 Dock 与布局','图标大小、悬停、锁定')}
- ${toolBtn('work','窗口工作区','保存、预览和恢复位置') }${toolBtn('undo','撤回窗口移动','恢复最近一次移动')}
- ${pageBtn('folders','常用目录',count+' / 4 个固定目录') }${toolBtn('shelf','文件暂存区','收集后一次拖走')}
- ${pageBtn('player','音乐与歌词',cloud)}${pageBtn('schedule','壁纸时间表','分时轮换与临时停留')}
- ${pageBtn('city','天气与通勤',config.city||'搜索城市') }${pageBtn('deadline','倒数日',store.countdown?.name||'在日程屏显示')}
- ${pageBtn('hotkey','快捷键与启动','搜索热键、创建快捷方式') }${toolBtn('brightness','当前屏幕亮度','按需检测显示器支持')}
- </div>`,'<button class="secondary" data-action="settings">控制中心</button>',false);
+ const info=tools.screens?.find(w=>w.device===deviceId);
+ const box=sheet('hub','桌面工具',`<div class="hubMeta">${view==='main'?'时钟与应用':'日程与音乐'}<i></i>${info?.width||Math.round(innerWidth*devicePixelRatio)} × ${info?.height||Math.round(innerHeight*devicePixelRatio)}<span id="toolCount" aria-live="polite"></span></div>
+ <div class="hubSearch">${g('search',20)}<input id="toolQuery" aria-label="搜索桌面工具" placeholder="搜索工具，例如壁纸、文件、歌词" autocomplete="off" spellcheck="false"><button id="clearTool" aria-label="清除搜索" data-x="clearTool" hidden>${g('close',16)}</button><kbd>↵</kbd></div>
+ <div class="tileGrid"></div><div id="toolEmpty" hidden>没找到对应的工具。按 Esc 清除搜索。</div>`,
+ `<button class="repairBar" data-action="repairbar" title="重新检测系统任务栏，雾湖管理的自动隐藏会短暂关闭再恢复">${g('undo',17)}修复底栏</button><button class="secondary" data-action="settings">控制中心 ${g('next',15)}</button>`,false);
+ box.classList.add('toolHub');
+ const field=$('#toolQuery',box);
+ field.oninput=paintHub;paintHub();field.focus({preventScroll:true});
+}
+function clearTool(){
+ const field=$('#toolQuery');field.value='';paintHub();field.focus();
+}
+function hubKey(e,key){
+ if(panel!=='hub')return false;
+ const field=$('#toolQuery');
+ if(key==='escape'&&field.value){e.preventDefault();clearTool();return true}
+ const tiles=$$('.tile',activeOverlay);
+ if(key==='enter'&&e.target===field){e.preventDefault();tiles[0]?.click();return true}
+ const i=tiles.indexOf(e.target);
+ if(i<0&&e.target!==field)return false;
+ if(!['arrowdown','arrowup','arrowleft','arrowright'].includes(key))return false;
+ if(i<0&&(key==='arrowleft'||key==='arrowright'))return false;
+ e.preventDefault();
+ if(!tiles.length)return true;
+ const step={arrowleft:-1,arrowright:1,arrowdown:2,arrowup:-2}[key];
+ const next=i<0?(step>0?0:tiles.length-1):i+step;
+ if(next<0)field.focus();else tiles[Math.min(next,tiles.length-1)].focus();
+ return true;
 }
 function dockSettings(){
  const info=tools.screens?.find(w=>w.device===deviceId);
@@ -79,7 +139,7 @@ function dockSettings(){
  box.oninput=draw;draw();
 }
 function hotkeyPanel(){
- sheet('hotkeys','快捷键与启动',`<p>搜索应用、窗口与桌面文件。以 + 开头可快速记事，例如「+ 明早9点交稿」。</p>
+ sheet('hotkeys','快捷键与启动',`<p>搜索应用、窗口与桌面文件。输入 &gt; 查看暂存区、工作区和固定目录，输入「+ 明早9点交稿」可以快速记事。</p>
  ${choice('changeKey','Ctrl + Alt +',Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ',c=>[c,c]),tools.hotkey||'K')}
  <p>${tools.available?'搜索快捷键已启用':'热键未注册，请选择其他字母'}。关闭搜索框按 Esc。</p>
  <hr><p>${shortcut?'Ctrl + Alt + F11 可切换桌面。':'切换热键被占用，请双击托盘山形图标。'}程序已退出时，使用「打开雾湖桌面」重新进入。</p>
@@ -133,7 +193,14 @@ function renderRain(){
 
 function extraClick(btn,d){
  if(productivityClick(d))return true;
- if(d.tool){send('tool',d.tool);return true}
+ if(d.toolPin){
+  const pins=hubPins(),id=d.toolPin;
+  if(!pins.includes(id)&&pins.length===4){notice('最多置顶 4 个工具，请先取消一个');return true}
+  remember('toolPins',pins.includes(id)?pins.filter(k=>k!==id):[...pins,id]);
+  paintHub();$$('.toolPin',activeOverlay).find(b=>b.dataset.toolPin===id)?.focus({preventScroll:true});
+  return true;
+ }
+ if(d.tool){if(panel==='context'||panel==='hub')closePanels();send('tool',d.tool);return true}
  if(d.dir!=null){send('openFolder','',+d.dir);return true}
  if(d.unpin!=null){send('unpinFolder','',+d.unpin);return true}
  if(d.city!=null){send('setCity','',+d.city);closePanels();return true}
@@ -152,6 +219,7 @@ function extraClick(btn,d){
  }
  switch(d.x){
  case 'hub':hub();break;
+ case 'clearTool':clearTool();break;
  case 'folders':folderSetup();break;
  case 'dock':dockSettings();break;
  case 'restoreLayout':case 'revertLayout':{
@@ -198,6 +266,7 @@ function extraClick(btn,d){
 function extraMessage(type,data){
  if(type==='tools'){
   tools=data||{};renderDocks();drawAudio();
+  if(panel==='hub')paintHub();
   if(panel==='folders')folderSetup();
   if(panel==='hotkeys')hotkeyPanel();
  }
